@@ -257,6 +257,31 @@
       <!-- Опрос абонента (для актов, подпадающих под настройки опросов) -->
       <ActSurveyBlock :act-id="act.id" />
 
+      <!-- Комментарии по заявке (read-only, из Ticket.comments) -->
+      <div v-if="act.ticket" class="bg-white rounded-xl border border-gray-200 p-3.5">
+        <h3 class="font-medium text-sm mb-2 text-gray-700">
+          Комментарии по заявке <span class="text-gray-400">({{ act.ticket.comments?.length ?? 0 }})</span>
+        </h3>
+        <div class="space-y-2">
+          <div v-for="c in act.ticket.comments" :key="c.id"
+               :class="['rounded-lg p-2.5', c.is_internal ? 'bg-amber-50 border border-amber-100' : 'bg-gray-50']">
+            <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+              <div class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold shrink-0">
+                {{ c.author?.name?.[0] }}
+              </div>
+              <span class="text-sm font-medium">{{ c.author?.name }}</span>
+              <span class="text-xs text-gray-400 ml-auto">{{ fmtDateTime(c.created_at) }}</span>
+              <span v-if="c.is_internal" class="text-xs text-amber-600 font-medium">Внутренний</span>
+            </div>
+            <p class="text-sm text-gray-700 whitespace-pre-wrap">{{ c.body }}</p>
+            <AttachmentList v-if="c.attachments?.length" :attachments="c.attachments" class="mt-2" />
+          </div>
+          <p v-if="!act.ticket.comments?.length" class="text-sm text-gray-400 text-center py-4">
+            Комментариев по заявке пока нет
+          </p>
+        </div>
+      </div>
+
       <!-- История -->
       <div v-if="act.history?.length" class="bg-white rounded-xl border border-gray-200 p-3.5">
         <h3 class="font-medium text-sm text-gray-700 mb-2.5">История</h3>
@@ -284,6 +309,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import AppLayout from '@/Components/Layout/AppLayout.vue'
 import ActSurveyBlock from '@/Components/Acts/ActSurveyBlock.vue'
+import AttachmentList from '@/Components/Tickets/AttachmentList.vue'
 import Modal from '@/Components/UI/Modal.vue'
 
 const props = defineProps({

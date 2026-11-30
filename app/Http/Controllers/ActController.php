@@ -224,6 +224,8 @@ class ActController extends Controller
 
         $act->load([
             'ticket.address.territory', 'ticket.type', 'ticket.serviceType',
+            'ticket.comments' => fn ($q) => $q->latest(),
+            'ticket.comments.author', 'ticket.comments.attachments',
             'connectionRequest.territory', 'connectionRequest.brigade',
             'materials.material',
             'history.user',
