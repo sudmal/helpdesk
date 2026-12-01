@@ -31,6 +31,10 @@
                 @click="doAction('reopen')"
                 class="btn-outline text-sm" title="Переоткрыть">↩</button>
 
+        <button v-if="canEdit && ticket.status.is_final"
+                @click="typeForm.type_id = ticket.type_id; showTypeModal = true"
+                class="btn-outline text-sm" title="Изменить тип">🏷️</button>
+
         <button v-if="canDelete"
                 @click="confirmDelete"
                 class="btn-sm bg-red-600 hover:bg-red-700 text-white" title="Удалить заявку">🗑</button>
@@ -453,6 +457,29 @@
         </div>
       </form>
     </Modal>
+
+    <!-- Модалка смены типа закрытой заявки -->
+    <Modal v-if="showTypeModal" title="Изменить тип заявки" @close="showTypeModal = false">
+      <form @submit.prevent="submitType" class="space-y-2">
+        <div>
+          <label class="field-label">Тип заявки *</label>
+          <select v-model="typeForm.type_id" required class="field-input">
+            <option v-for="t in ticketTypes" :key="t.id" :value="t.id">{{ t.name }}</option>
+          </select>
+        </div>
+        <div v-if="Object.keys(typeForm.errors).length"
+             class="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-sm text-red-700">
+          <p v-for="(err, field) in typeForm.errors" :key="field">{{ err }}</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" @click="showTypeModal = false" class="btn-outline text-sm">Отмена</button>
+          <button :disabled="typeForm.processing || !typeForm.type_id"
+                  class="btn-sm bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40">
+            {{ typeForm.processing ? 'Сохраняю…' : 'Сохранить' }}
+          </button>
+        </div>
+      </form>
+    </Modal>
   </AppLayout>
 </template>
 
@@ -582,6 +609,7 @@ const props = defineProps({
   promotions: { type: Array, default: () => [] },
   canEdit: Boolean, canAssign: Boolean, canClose: Boolean, canCancel: Boolean, canComment: Boolean, canDelete: Boolean,
   canStart: Boolean, canPause: Boolean, canPostpone: Boolean,
+  ticketTypes: { type: Array, default: () => [] },
   settings: { type: Object, default: () => ({ work_hours_start: '09:00', work_hours_end: '17:00', schedule_step_minutes: 30, work_days: '1,2,3,4,5' }) },
 })
 
@@ -608,6 +636,7 @@ onMounted(() => {
 const showCloseModal    = ref(false)
 const showCancelModal   = ref(false)
 const showPostponeModal = ref(false)
+const showTypeModal     = ref(false)
 const cancelComment     = ref('')
 const closeActType      = ref('')
 const closeComment      = ref('')
@@ -636,6 +665,15 @@ const commentFiles      = ref([])
 const assignForm = useForm({
   brigade_id: props.ticket.brigade_id ?? '',
 })
+
+const typeForm = useForm({
+  type_id: props.ticket.type_id,
+})
+function submitType() {
+  typeForm.post(route('tickets.update-type', props.ticket.id), {
+    onSuccess: () => { showTypeModal.value = false },
+  })
+}
 
 // Computed
 const priorityMap = {

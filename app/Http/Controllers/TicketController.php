@@ -302,6 +302,7 @@ class TicketController extends Controller
             'canStart'       => auth()->user()->can('start', $ticket),
             'canPause'       => auth()->user()->can('pause', $ticket),
             'canPostpone'    => auth()->user()->can('postpone', $ticket),
+            'ticketTypes'    => TicketType::active()->get(['id', 'name', 'color']),
             'settings'       => [
                 'lanbillingEnabled'    => (bool) \App\Models\SystemSetting::get('lanbilling_enabled', true),
                 'work_hours_start'      => SystemSetting::get('work_hours_start', '09:00'),
@@ -690,6 +691,21 @@ class TicketController extends Controller
         ]);
         $this->ticketService->assign($ticket, $request->brigade_id, $request->user_id, auth()->user());
         return back()->with('success', 'Бригада назначена');
+    }
+
+    // Отдельное узкое действие -- смена типа заявки, доступна и для уже
+    // закрытой заявки (полная форма редактирования для закрытых скрыта в
+    // UI и не проходит по валидации status_id), чтобы бригадир мог
+    // поменять тип уже закрытой заявки под акцию на акте, не переоткрывая
+    // её целиком (переоткрытие тянет за собой статус/уведомления).
+    public function updateType(Request $request, Ticket $ticket): \Illuminate\Http\RedirectResponse
+    {
+        $this->authorize('update', $ticket);
+        $data = $request->validate([
+            'type_id' => 'required|exists:ticket_types,id',
+        ]);
+        $ticket->update($data);
+        return back()->with('success', 'Тип заявки изменён');
     }
 
 
