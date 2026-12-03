@@ -295,11 +295,18 @@ class ConnectionRequestController extends Controller
 
         if (isset($data['status']) && $data['status'] !== $oldStatus) {
             $notes = $data['notes'] ?? null;
-            $meta  = isset($data['scheduled_at']) ? ['scheduled_at' => $data['scheduled_at']] : [];
+            $meta  = [];
+            if (isset($data['scheduled_at'])) {
+                $meta['scheduled_at'] = $data['scheduled_at'];
+                // Старую дату показываем только если она реально была -- при
+                // первом назначении (не переносе) её ещё нет, сравнивать не с чем.
+                if ($oldScheduledAt) $meta['scheduled_at_old'] = $oldScheduledAt;
+            }
             if ($changes) $meta['changes'] = $changes;
             $this->logEvent($connectionRequest, $request->user()->id, $data['status'], $notes, $meta ?: null);
         } elseif ($scheduledAtChanged) {
             $meta = ['scheduled_at' => $data['scheduled_at']];
+            if ($oldScheduledAt) $meta['scheduled_at_old'] = $oldScheduledAt;
             if ($changes) $meta['changes'] = $changes;
             $this->logEvent($connectionRequest, $request->user()->id, 'scheduled', $data['notes'] ?? null, $meta);
         } elseif ($changes) {

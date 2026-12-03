@@ -1566,7 +1566,11 @@ function logComment(log) {
   const parts = []
   if (log.notes) parts.push(log.notes)
   if (log.meta?.act_number) parts.push('Акт: ' + log.meta.act_number)
-  if (log.meta?.scheduled_at) parts.push('Дата: ' + fmtDateTime(log.meta.scheduled_at))
+  if (log.meta?.scheduled_at) {
+    parts.push(log.meta?.scheduled_at_old
+      ? 'Дата: ' + fmtDateTime(log.meta.scheduled_at_old) + ' → ' + fmtDateTime(log.meta.scheduled_at)
+      : 'Дата: ' + fmtDateTime(log.meta.scheduled_at))
+  }
   if (parts.length) return parts.join(' · ')
   return log.meta?.changes?.length ? '' : '—'
 }
