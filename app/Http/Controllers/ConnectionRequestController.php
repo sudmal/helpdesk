@@ -275,6 +275,10 @@ class ConnectionRequestController extends Controller
 
         $oldStatus      = $connectionRequest->status;
         $oldScheduledAt = $connectionRequest->scheduled_at;
+        // Отдельный, читаемый дифф по изменённым полям -- для истории ("Данные
+        // изменены" иначе ничего не говорит о том, ЧТО именно поменяли, в отличие
+        // от статуса/даты, у которых уже есть собственные action/meta ниже).
+        $changes = $this->fieldChanges($connectionRequest, $data);
         $connectionRequest->update($data);
 
         // Номер присваивается один раз, при первом переводе в "Назначено" --
@@ -291,11 +295,15 @@ class ConnectionRequestController extends Controller
 
         if (isset($data['status']) && $data['status'] !== $oldStatus) {
             $notes = $data['notes'] ?? null;
-            $meta  = isset($data['scheduled_at']) ? ['scheduled_at' => $data['scheduled_at']] : null;
-            $this->logEvent($connectionRequest, $request->user()->id, $data['status'], $notes, $meta);
+            $meta  = isset($data['scheduled_at']) ? ['scheduled_at' => $data['scheduled_at']] : [];
+            if ($changes) $meta['changes'] = $changes;
+            $this->logEvent($connectionRequest, $request->user()->id, $data['status'], $notes, $meta ?: null);
         } elseif ($scheduledAtChanged) {
-            $this->logEvent($connectionRequest, $request->user()->id, 'scheduled',
-                $data['notes'] ?? null, ['scheduled_at' => $data['scheduled_at']]);
+            $meta = ['scheduled_at' => $data['scheduled_at']];
+            if ($changes) $meta['changes'] = $changes;
+            $this->logEvent($connectionRequest, $request->user()->id, 'scheduled', $data['notes'] ?? null, $meta);
+        } elseif ($changes) {
+            $this->logEvent($connectionRequest, $request->user()->id, 'edited', null, ['changes' => $changes]);
         } else {
             $this->logEvent($connectionRequest, $request->user()->id, 'edited');
         }
@@ -633,6 +641,52 @@ class ConnectionRequestController extends Controller
             'notes'   => $notes,
             'meta'    => $meta,
         ]);
+    }
+
+    // Статус и дата подключения отражаются своим собственным action/meta
+    // (scheduled/rejected/... выше) -- здесь только остальные поля, чтобы не
+    // дублировать то, что уже читаемо показано иначе.
+    private function fieldChanges(ConnectionRequest $req, array $data): array
+    {
+        $labels = [
+            'name'            => 'Имя клиента',
+            'phone'           => 'Телефон',
+            'address_string'  => 'Адрес',
+            'description'     => 'Описание',
+            'kind'            => 'Вид',
+            'notes'           => 'Примечания',
+            'territory_id'    => 'Территория',
+            'brigade_id'      => 'Бригада',
+            'service_type_id' => 'Участок',
+            'referral_source' => 'Откуда узнали',
+        ];
+
+        $changes = [];
+        foreach ($data as $field => $newValue) {
+            if (!isset($labels[$field])) continue;
+            $oldValue = $req->getAttribute($field);
+            if ((string) $oldValue === (string) $newValue) continue;
+
+            $changes[] = [
+                'field' => $labels[$field],
+                'old'   => $this->resolveLogValue($field, $oldValue),
+                'new'   => $this->resolveLogValue($field, $newValue),
+            ];
+        }
+        return $changes;
+    }
+
+    private function resolveLogValue(string $field, mixed $value): ?string
+    {
+        if ($value === null || $value === '') return null;
+        return match ($field) {
+            'territory_id'    => Territory::find($value)?->name ?? (string) $value,
+            'brigade_id'      => Brigade::find($value)?->name ?? (string) $value,
+            'service_type_id' => ServiceType::find($value)?->name ?? (string) $value,
+            'referral_source' => ReferralSource::where('key', $value)->value('label') ?? (string) $value,
+            'kind'            => $value === 'switch' ? 'Переключение на PON' : 'Подключение',
+            default           => (string) $value,
+        };
     }
 
     // Единая формула видимости по территориям (2026-08-04) — territoryScopeIds()

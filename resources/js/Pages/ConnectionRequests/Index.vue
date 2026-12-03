@@ -889,7 +889,13 @@
                   </td>
                   <td class="py-1 pr-2 whitespace-nowrap text-gray-400">{{ fmtDateTime(log.created_at) }}</td>
                   <td class="py-1 pr-2 text-gray-600 whitespace-nowrap">{{ log.user?.name || '—' }}</td>
-                  <td class="py-1 text-gray-600">{{ logComment(log) }}</td>
+                  <td class="py-1 text-gray-600">
+                    <div v-if="logComment(log)">{{ logComment(log) }}</div>
+                    <div v-for="(c, i) in logChanges(log)" :key="i" class="text-gray-500">
+                      {{ c.field }}: <span class="text-gray-400">{{ c.old ?? '—' }}</span> → <span class="text-gray-700">{{ c.new ?? '—' }}</span>
+                    </div>
+                    <span v-if="!logComment(log) && !logChanges(log).length" class="text-gray-400">—</span>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -1561,6 +1567,11 @@ function logComment(log) {
   if (log.notes) parts.push(log.notes)
   if (log.meta?.act_number) parts.push('Акт: ' + log.meta.act_number)
   if (log.meta?.scheduled_at) parts.push('Дата: ' + fmtDateTime(log.meta.scheduled_at))
-  return parts.length ? parts.join(' · ') : '—'
+  if (parts.length) return parts.join(' · ')
+  return log.meta?.changes?.length ? '' : '—'
+}
+
+function logChanges(log) {
+  return log.meta?.changes ?? []
 }
 </script>
