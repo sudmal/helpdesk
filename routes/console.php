@@ -20,6 +20,14 @@ Schedule::command('helpdesk:prune-calls --days=2')
     ->withoutOverlapping()
     ->runInBackground();
 
+// Очистка логов ответов биллинга по IVR-звонкам старше 2 лет --
+// без ротации росли бесконечно 2026-12-03; срок сознательно длинный --
+// эти записи имеют реальную ценность для расследования багов биллинга.
+Schedule::command('helpdesk:prune-ivr-logs --days=730')
+    ->dailyAt('03:35')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // Агрегация почасовой статистики звонков:
 // -- в 00:05 за вчера (полные данные за истёкшие сутки)
 Schedule::command('helpdesk:aggregate-call-stats')

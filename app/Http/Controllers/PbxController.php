@@ -1033,6 +1033,12 @@ class PbxController extends Controller
             }
         }
         \Cache::put($prevStatusKey, $currentStatuses, 300);
+
+        // Ротация 5 суток -- тот же inline-паттерн и тот же срок, что и у
+        // OperatorStatusLog ниже (нужен для того же догона отчётов по сменам,
+        // ShiftReportService::CATCH_UP_DAYS). До 2026-12-03 ротации не было вообще --
+        // таблица росла бесконечно.
+        DndLog::where('created_at', '<', now()->subDays(5))->delete();
     }
 
     /**
@@ -1381,6 +1387,8 @@ class PbxController extends Controller
             'state'      => $state,
             'created_at' => now(),
         ]);
+
+        \App\Models\DndLog::where('created_at', '<', now()->subDays(5))->delete();
 
         return response()->json(['status' => 'ok']);
     }
