@@ -401,6 +401,29 @@
       </div>
     </div>
 
+    <!-- ── Отделы ── -->
+    <div v-if="activeTab === 'departments'">
+      <div class="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
+        <div>
+          <h2 class="font-semibold">Отделы</h2>
+          <p class="text-xs text-gray-400 mt-0.5">Орг.принадлежность пользователя — НЕ то же, что роль. Используется для бейджа автора в заявках/календаре и фильтра по отделу.</p>
+        </div>
+        <button @click="openDepartmentModal()" class="btn-primary text-sm">+ Добавить</button>
+      </div>
+      <div class="p-4 space-y-2">
+        <div v-for="d in departments" :key="d.id"
+             class="flex items-center gap-2 px-3 py-1.5 border border-gray-200 rounded-xl hover:bg-gray-50">
+          <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded shrink-0"
+                :style="{ backgroundColor: (d.color ?? '#6B7280') + '22', color: d.color ?? '#6B7280' }">{{ d.short_name }}</span>
+          <span class="flex-1 text-sm font-medium">{{ d.name }}</span>
+          <span class="text-xs text-gray-400">{{ d.users_count ?? 0 }} чел.</span>
+          <button @click="openDepartmentModal(d)" class="p-1.5 text-gray-400 hover:text-blue-600 rounded-lg">✏️</button>
+          <button @click="deleteDepartment(d)"    class="p-1.5 text-gray-400 hover:text-red-500 rounded-lg">🗑</button>
+        </div>
+        <div v-if="!departments?.length" class="py-8 text-center text-sm text-gray-400">Нет отделов</div>
+      </div>
+    </div>
+
     <!-- ── Роли ── -->
     <div v-if="activeTab === 'roles'" class="p-4 space-y-3">
       <div v-for="role in roles" :key="role.id"
@@ -1145,6 +1168,28 @@
       </form>
     </Modal>
 
+    <!-- Модалка отдела -->
+    <Modal v-if="showDepartmentModal" :title="editingDepartment ? 'Редактировать отдел' : 'Новый отдел'" @close="closeDepartmentModal">
+      <form @submit.prevent="submitDepartment" class="space-y-4">
+        <div>
+          <label class="field-label">Название *</label>
+          <input v-model="departmentForm.name" required class="field-input" placeholder="Абонотдел, ТП..." />
+        </div>
+        <div>
+          <label class="field-label">Сокращение для бейджа *</label>
+          <input v-model="departmentForm.short_name" required maxlength="10" class="field-input" placeholder="АО, ТП, Мон..." />
+        </div>
+        <div>
+          <label class="field-label">Цвет</label>
+          <input v-model="departmentForm.color" type="color" class="h-10 w-20 rounded cursor-pointer border border-gray-200" />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" @click="closeDepartmentModal" class="btn-outline text-sm">Отмена</button>
+          <button class="btn-primary text-sm">{{ editingDepartment ? 'Сохранить' : 'Создать' }}</button>
+        </div>
+      </form>
+    </Modal>
+
   <!-- Модалка территории -->
   <Modal v-if="showTerritoryModal"
          :title="editingTerritory ? 'Редактировать территорию' : 'Новая территория'"
@@ -1302,6 +1347,7 @@ const tabs = [
   { key: 'territories',   label: 'Территории' },
   { key: 'statuses',      label: 'Статусы' },
   { key: 'users',         label: 'Пользователи' },
+  { key: 'departments',   label: 'Отделы' },
   { key: 'roles',         label: 'Роли' },
   { key: 'general',       label: 'Общие' },
   { key: 'notifications', label: 'Уведомления' },
@@ -1699,6 +1745,28 @@ function submitService() {
 }
 function deleteService(s) {
   if (confirm(`Удалить участок «${s.name}»?`)) router.delete(route('settings.services.destroy', s.id))
+}
+
+// ── Отделы ─────────────────────────────────────────────────────────────────
+const showDepartmentModal = ref(false)
+const editingDepartment   = ref(null)
+const departmentForm = useForm({ name: '', short_name: '', color: '#6b7280' })
+
+function openDepartmentModal(d = null) {
+  editingDepartment.value = d
+  if (d) Object.assign(departmentForm, { name: d.name, short_name: d.short_name, color: d.color })
+  else departmentForm.reset()
+  showDepartmentModal.value = true
+}
+function closeDepartmentModal() { showDepartmentModal.value = false; editingDepartment.value = null; departmentForm.reset() }
+function submitDepartment() {
+  const opts = { onSuccess: closeDepartmentModal }
+  editingDepartment.value
+    ? departmentForm.put(route('settings.departments.update', editingDepartment.value.id), opts)
+    : departmentForm.post(route('settings.departments.store'), opts)
+}
+function deleteDepartment(d) {
+  if (confirm(`Удалить отдел «${d.name}»?`)) router.delete(route('settings.departments.destroy', d.id))
 }
 
 // ── Общие настройки ───────────────────────────────────────────────────

@@ -43,7 +43,7 @@ class CalendarController extends Controller
 
         $userTerritories = $this->getUserTerritoryIds($user);
 
-        $tickets = Ticket::with(['address', 'type', 'serviceType', 'status', 'brigade', 'creator.department:id,name,slug'])
+        $tickets = Ticket::with(['address', 'type', 'serviceType', 'status', 'brigade', 'creator.department:id,name,short_name,color,slug'])
             ->whereBetween('scheduled_at', [$request->start, $request->end])
             ->when($userTerritories !== null, fn($q) =>
                 $q->whereHas('address', fn($a) => $a->whereIn('territory_id', $userTerritories)))
@@ -84,8 +84,9 @@ class CalendarController extends Controller
                     'status'       => $ticket->status->name,
                     'statusColor'  => $ticket->status->color,
                     'brigade'      => $ticket->brigade?->name,
-                    'creatorDeptSlug' => $ticket->creator?->department?->slug,
-                    'creatorDeptName' => $ticket->creator?->department?->name,
+                    'creatorDeptName'  => $ticket->creator?->department?->name,
+                    'creatorDeptShort' => $ticket->creator?->department?->short_name,
+                    'creatorDeptColor' => $ticket->creator?->department?->color,
                     'scheduled'    => $ticket->scheduled_at->format('d.m.Y H:i'),
                     'description'  => $ticket->description,
                     'phone'        => $ticket->phone,
@@ -105,7 +106,7 @@ class CalendarController extends Controller
         // тот же принцип и тот же цвет, запрос пользователя 2026-08-08).
         // territory_id у ConnectionRequest лежит прямо на записи (не через
         // address, как у Ticket), поэтому фильтр территории проще.
-        $connections = ConnectionRequest::with(['brigade', 'serviceType', 'creator.department:id,name,slug', 'logs:id,connection_request_id,notes,created_at'])
+        $connections = ConnectionRequest::with(['brigade', 'serviceType', 'creator.department:id,name,short_name,color,slug', 'logs:id,connection_request_id,notes,created_at'])
             ->where('status', 'scheduled')
             ->whereBetween('scheduled_at', [$request->start, $request->end])
             ->when($userTerritories !== null, fn($q) => $q->whereIn('territory_id', $userTerritories))
@@ -131,8 +132,9 @@ class CalendarController extends Controller
                     'status'       => 'Подключение',
                     'statusColor'  => '#3b82f6',
                     'brigade'      => $cr->brigade?->name,
-                    'creatorDeptSlug' => $cr->creator?->department?->slug,
-                    'creatorDeptName' => $cr->creator?->department?->name,
+                    'creatorDeptName'  => $cr->creator?->department?->name,
+                    'creatorDeptShort' => $cr->creator?->department?->short_name,
+                    'creatorDeptColor' => $cr->creator?->department?->color,
                     'scheduled'    => $cr->scheduled_at->format('d.m.Y H:i'),
                     // Раньше здесь по ошибке было $cr->name (имя абонента) —
                     // не то, что нужно монтажнику при наведении. description —

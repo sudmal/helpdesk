@@ -188,7 +188,7 @@
               <!-- Автор -->
               <td class="px-2 py-px hidden sm:table-cell text-xs text-gray-500 truncate" :title="t.creator?.department?.name">
                 <span v-if="t.creator?.department" class="inline-block px-1 py-0 rounded text-[10px] font-semibold mr-1 align-middle"
-                      :class="deptBadgeClass(t.creator.department.slug)">{{ deptShortLabel(t.creator.department.slug) }}</span>
+                      :style="deptBadgeStyle(t.creator.department.color)">{{ t.creator.department.short_name }}</span>
                 {{ t.creator?.login ?? '—' }}
               </td>
               <!-- Адрес + телефон + описание -->
@@ -467,25 +467,10 @@ const localFilters = ref({
 
 const fmtDate = (d) => d ? d.split('-').reverse().join('.') : ''
 
-const DEPT_SHORT = {
-  tp: 'ТП',
-  montage: 'Мон',
-  subscriber_dept: 'АО',
-  peo: 'ПЭО',
-  logistics: 'Лог',
-}
-const DEPT_COLOR = {
-  tp: 'bg-blue-100 text-blue-700',
-  montage: 'bg-green-100 text-green-700',
-  subscriber_dept: 'bg-amber-100 text-amber-700',
-  peo: 'bg-purple-100 text-purple-700',
-  logistics: 'bg-orange-100 text-orange-700',
-}
-function deptShortLabel(slug) {
-  return DEPT_SHORT[slug] ?? slug
-}
-function deptBadgeClass(slug) {
-  return DEPT_COLOR[slug] ?? 'bg-gray-100 text-gray-600'
+// Цвет отдела -- из базы (Department.color, настраивается в Настройки -> Отделы),
+// не хардкод -- новый отдел сразу корректно отрисуется без правки кода.
+function deptBadgeStyle(color) {
+  return { backgroundColor: (color ?? '#6B7280') + '22', color: color ?? '#6B7280' }
 }
 
 // Автообновление каждые 60 сек

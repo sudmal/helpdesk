@@ -17,6 +17,7 @@ use App\Http\Controllers\{
     PromotionController,
     ProfileController,
     DocsController,
+    DepartmentController,
 };
 use Illuminate\Support\Facades\Route;
 
@@ -179,6 +180,11 @@ Route::middleware(['auth', 'active'])->group(function () {
 
         // Р РѕР»Рё
         Route::put('/roles/{role}',  [SettingsController::class, 'updateRole'])->name('roles.update');
+
+        // Departments
+        Route::post('/departments',               [DepartmentController::class, 'store'])->name('departments.store');
+        Route::put('/departments/{department}',    [DepartmentController::class, 'update'])->name('departments.update');
+        Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
 
         // РћР±С‰РёРµ РЅР°СЃС‚СЂРѕР№РєРё
         Route::put('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');

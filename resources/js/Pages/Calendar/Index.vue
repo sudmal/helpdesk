@@ -125,7 +125,7 @@
                   <span v-if="titleParts(ev).icon" class="flex-shrink-0 leading-none">{{ titleParts(ev).icon }}</span>
                   <span class="truncate text-xs font-medium text-gray-800 min-w-0 flex-1"
                         :class="ev.extendedProps.isFinal ? 'line-through text-gray-400' : ''">{{ titleParts(ev).address }}</span>
-                  <span v-if="deptAbbr(ev.extendedProps.creatorDeptSlug)" class="flex-shrink-0 font-bold" :style="deptStyle(ev.extendedProps.creatorDeptSlug)">{{ deptAbbr(ev.extendedProps.creatorDeptSlug) }}</span>
+                  <span v-if="ev.extendedProps.creatorDeptShort" class="flex-shrink-0 font-bold" :style="deptGridStyle(ev.extendedProps.creatorDeptColor)">{{ ev.extendedProps.creatorDeptShort }}</span>
                   <span v-if="titleParts(ev).type" class="text-gray-400 font-normal lowercase whitespace-nowrap flex-shrink-0" style="font-size: 10px">{{ titleParts(ev).type }}</span>
                 </div>
               </div>
@@ -157,7 +157,7 @@
                   <span v-if="titleParts(ev).icon" class="flex-shrink-0 leading-none">{{ titleParts(ev).icon }}</span>
                   <span class="truncate text-xs font-medium text-gray-800 min-w-0 flex-1"
                         :class="ev.extendedProps.isFinal ? 'line-through text-gray-400' : ''">{{ titleParts(ev).address }}</span>
-                  <span v-if="deptAbbr(ev.extendedProps.creatorDeptSlug)" class="flex-shrink-0 font-bold" :style="deptStyle(ev.extendedProps.creatorDeptSlug)">{{ deptAbbr(ev.extendedProps.creatorDeptSlug) }}</span>
+                  <span v-if="ev.extendedProps.creatorDeptShort" class="flex-shrink-0 font-bold" :style="deptGridStyle(ev.extendedProps.creatorDeptColor)">{{ ev.extendedProps.creatorDeptShort }}</span>
                   <span v-if="titleParts(ev).type" class="text-gray-400 font-normal lowercase whitespace-nowrap flex-shrink-0" style="font-size: 10px">{{ titleParts(ev).type }}</span>
                 </div>
               </div>
@@ -189,7 +189,7 @@
                   <span v-if="titleParts(ev).icon" class="flex-shrink-0 leading-none">{{ titleParts(ev).icon }}</span>
                   <span class="truncate text-xs font-medium text-gray-800 min-w-0 flex-1"
                         :class="ev.extendedProps.isFinal ? 'line-through text-gray-400' : ''">{{ titleParts(ev).address }}</span>
-                  <span v-if="deptAbbr(ev.extendedProps.creatorDeptSlug)" class="flex-shrink-0 font-bold" :style="deptStyle(ev.extendedProps.creatorDeptSlug)">{{ deptAbbr(ev.extendedProps.creatorDeptSlug) }}</span>
+                  <span v-if="ev.extendedProps.creatorDeptShort" class="flex-shrink-0 font-bold" :style="deptGridStyle(ev.extendedProps.creatorDeptColor)">{{ ev.extendedProps.creatorDeptShort }}</span>
                   <span v-if="titleParts(ev).type" class="text-gray-400 font-normal lowercase whitespace-nowrap flex-shrink-0" style="font-size: 10px">{{ titleParts(ev).type }}</span>
                 </div>
               </div>
@@ -268,7 +268,7 @@
               </span>
               <span v-if="popup.creatorDeptName"
                     class="px-2.5 py-1 rounded-full text-xs font-medium"
-                    :class="deptBadgeClass(popup.creatorDeptSlug)">
+                    :style="deptPopupStyle(popup.creatorDeptColor)">
                 {{ popup.creatorDeptName }}
               </span>
             </div>
@@ -344,40 +344,17 @@ const popup = reactive({
   show: false, number: '', address: '',
   status: '', statusColor: '', type: '', typeColor: '',
   brigade: '', scheduled: '', phone: '', description: '', url: '',
-  lastComment: '', creatorDeptSlug: '', creatorDeptName: '',
+  lastComment: '', creatorDeptName: '', creatorDeptShort: '', creatorDeptColor: '',
 })
 
-const DEPT_COLOR_POPUP = {
-  tp: 'bg-blue-100 text-blue-700',
-  montage: 'bg-green-100 text-green-700',
-  subscriber_dept: 'bg-amber-100 text-amber-700',
-  peo: 'bg-purple-100 text-purple-700',
-  logistics: 'bg-orange-100 text-orange-700',
+// Цвет отдела -- из БД (Department.color, Настройки -> Отделы), не хардкод.
+function deptGridStyle(color) {
+  const c = color ?? '#6B7280'
+  return { fontSize: '9px', color: c, backgroundColor: c + '22', borderRadius: '3px', padding: '0 3px', lineHeight: '12px' }
 }
-function deptBadgeClass(slug) {
-  return DEPT_COLOR_POPUP[slug] ?? 'bg-gray-100 text-gray-600'
-}
-
-const DEPT_SHORT = {
-  tp: 'ТП',
-  montage: 'Мон',
-  subscriber_dept: 'АО',
-  peo: 'ПЭО',
-  logistics: 'Лог',
-}
-const DEPT_COLOR_HEX = {
-  tp: { bg: '#DBEAFE', text: '#1D4ED8' },
-  montage: { bg: '#D1FAE5', text: '#047857' },
-  subscriber_dept: { bg: '#FEF3C7', text: '#B45309' },
-  peo: { bg: '#EDE9FE', text: '#6D28D9' },
-  logistics: { bg: '#FFEDD5', text: '#C2410C' },
-}
-function deptAbbr(slug) {
-  return slug ? (DEPT_SHORT[slug] ?? slug) : null
-}
-function deptStyle(slug) {
-  const c = DEPT_COLOR_HEX[slug] ?? { bg: '#F3F4F6', text: '#6B7280' }
-  return { fontSize: '9px', color: c.text, backgroundColor: c.bg, borderRadius: '3px', padding: '0 3px', lineHeight: '12px' }
+function deptPopupStyle(color) {
+  const c = color ?? '#6B7280'
+  return { color: c, backgroundColor: c + '22' }
 }
 
 // Split event title into { icon, type, address } for styled rendering
@@ -564,8 +541,9 @@ function openPopup(p) {
     description: p.description,
     lastComment: p.lastComment,
     url:         p.url,
-    creatorDeptSlug: p.creatorDeptSlug,
     creatorDeptName: p.creatorDeptName,
+    creatorDeptShort: p.creatorDeptShort,
+    creatorDeptColor: p.creatorDeptColor,
   })
 }
 
@@ -668,8 +646,8 @@ const calOptions = computed(() => {
     } else {
       left = arg.event.title
     }
-    const dept     = deptAbbr(p.creatorDeptSlug)
-    const deptStyleObj = deptStyle(p.creatorDeptSlug)
+    const dept     = p.creatorDeptShort
+    const deptStyleObj = deptGridStyle(p.creatorDeptColor)
     const deptCss  = `font-weight:700;white-space:nowrap;flex-shrink:0;margin-left:4px;font-size:${deptStyleObj.fontSize};color:${deptStyleObj.color};background:${deptStyleObj.backgroundColor};border-radius:${deptStyleObj.borderRadius};padding:${deptStyleObj.padding};line-height:${deptStyleObj.lineHeight}`
     const deptHtml = dept ? `<span style="${deptCss}">${dept}</span>` : ''
     const typeHtml = type

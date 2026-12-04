@@ -112,7 +112,7 @@ class SettingsController extends Controller
             'promotions'       => Promotion::orderBy('sort_order')->orderBy('name')->get(),
             'users'            => $this->usersWithActivity(),
             'roles'            => Role::orderBy('name')->get(),
-            'departments'      => Department::orderBy('sort_order')->get(),
+            'departments'      => Department::withCount('users')->orderBy('sort_order')->get(),
             // Перенесено со страницы /territories (2026-09-12, раздел
             // упразднён, весь функционал объединён здесь) — всегда все
             // территории независимо от роли смотрящего, с описанием и

@@ -42,7 +42,7 @@ class ConnectionRequestController extends Controller
         // Основной список тоже скоупится по территориям (2026-08-04) — раньше
         // фильтровались только счётчики/выпадающий список, сам список заявок
         // на подключение был виден целиком любому пользователю.
-        $query = ConnectionRequest::with(['assignee', 'creator.department:id,name,slug', 'materials', 'territory', 'brigade', 'serviceType', 'act', 'logs:id,connection_request_id,notes,action,user_id,created_at', 'logs.user:id,name'])
+        $query = ConnectionRequest::with(['assignee', 'creator.department:id,name,short_name,color,slug', 'materials', 'territory', 'brigade', 'serviceType', 'act', 'logs:id,connection_request_id,notes,action,user_id,created_at', 'logs.user:id,name'])
             // Заявки с сайта без территории -- "ничьи", видны всем операторам вне
             // обычного скоупа (пока оператор не проставит территорию), см. память
             // project-website-connection-intake. Как только территория выставлена --
