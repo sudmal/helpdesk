@@ -211,7 +211,8 @@
                 </td>
                 <td class="px-2 py-0.5 whitespace-nowrap">
                   <span v-if="c.recording_path && canAccessRecordings" class="inline-flex items-center gap-1">
-                    <audio controls preload="none" style="height: 24px; width: 160px"
+                    <audio controls preload="none" controlslist="nodownload noplaybackrate noremoteplayback"
+                           style="height: 28px; width: 230px"
                            :src="route('calls.recording', c.id)"></audio>
                     <a :href="route('calls.recording.download', c.id)"
                        class="text-xs text-blue-500 hover:underline" title="Скачать запись">⬇</a>
