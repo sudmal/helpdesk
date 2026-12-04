@@ -28,6 +28,13 @@ Schedule::command('helpdesk:prune-ivr-logs --days=730')
     ->withoutOverlapping()
     ->runInBackground();
 
+// Удаляет только файлы записей разговора старше года (метаданные звонка --
+// duration/disposition -- остаются навсегда), см. project «MIKO call recordings».
+Schedule::command('helpdesk:prune-call-recordings --days=365')
+    ->dailyAt('03:40')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // Агрегация почасовой статистики звонков:
 // -- в 00:05 за вчера (полные данные за истёкшие сутки)
 Schedule::command('helpdesk:aggregate-call-stats')

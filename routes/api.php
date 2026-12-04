@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ActController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConnectionRequestController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\SpeedtestController;
 use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Models\Material;
@@ -14,12 +15,18 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PbxController;
 
 Route::post('/pbx/incoming', [PbxController::class, 'webhook']);
+Route::post('/pbx/recording', [PbxController::class, 'recording']);
 
 // Приём заявок с общего сайта фирмы -- вызывается СЕРВЕРОМ сайта (не браузером
 // посетителя), токен + опциональный IP-allowlist, тот же паттерн, что и
 // SyncController::storeLegacy(). См. память project-website-connection-intake.
 Route::post('/public/connection-requests', [ConnectionRequestController::class, 'storeFromWebsite'])
     ->middleware('throttle:30,1');
+
+// Результаты внутреннего speedtest (speed.vega8.ru) -- вызывается nginx самого
+// speedtest-сервера (токен + опциональный IP-allowlist), см. SpeedtestController.
+Route::post('/public/speedtest-results', [SpeedtestController::class, 'store'])
+    ->middleware('throttle:120,1');
 
 Route::post('/auth/login', [AuthController::class, 'login']);
 

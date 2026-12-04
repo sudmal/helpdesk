@@ -152,6 +152,7 @@
                 <th class="px-2 py-2 text-left">Адрес</th>
                 <th class="px-2 py-2 text-left">Кв.</th>
                 <th class="px-2 py-2 text-left">Заявки</th>
+                <th class="px-2 py-2 text-left">Запись</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 text-xs">
@@ -209,9 +210,14 @@
                      :href="route('tickets.index', { address_id: c.address.id, apartment: c.apartment })"
                      class="text-xs text-blue-500 hover:underline">заявки →</a>
                 </td>
+                <td class="px-2 py-0.5 whitespace-nowrap">
+                  <audio v-if="c.recording_path" controls preload="none" style="height: 24px; width: 160px"
+                         :src="route('calls.recording', c.id)"></audio>
+                  <span v-else class="text-gray-300">—</span>
+                </td>
               </tr>
               <tr v-if="!calls.data.length">
-                <td colspan="13" class="px-2 py-4 text-center text-gray-400">Нет записей</td>
+                <td colspan="14" class="px-2 py-4 text-center text-gray-400">Нет записей</td>
               </tr>
             </tbody>
           </table>

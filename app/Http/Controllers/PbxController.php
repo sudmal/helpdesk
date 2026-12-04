@@ -1392,4 +1392,72 @@ class PbxController extends Controller
 
         return response()->json(['status' => 'ok']);
     }
+
+    // Пуш записи разговора с МИКО (push-модель, см. память проекта: Хелпдеск -- публичный
+    // хост, никогда не инициирует соединение в защищённую сеть сам; МИКО сама заливает
+    // файл после завершения звонка). uniqueid = cdr_general.UNIQUEID -- идемпотентность
+    // при повторе curl со стороны скрипта на МИКО.
+    public function recording(Request $request): JsonResponse
+    {
+        $token = $request->bearerToken() ?? $request->input('token');
+        if ($token !== config('services.pbx.token')) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $request->validate([
+            'file'       => 'required|file|mimetypes:audio/mpeg,audio/x-wav,audio/wav|max:51200',
+            'uniqueid'   => 'required|string|max:64',
+            'phone'      => 'required|string',
+            'started_at' => 'required|date',
+            'duration'   => 'nullable|integer',
+            'disposition'=> 'nullable|string|max:20',
+            'extension'  => 'nullable|string|max:20',
+        ]);
+
+        if (\App\Models\Call::where('uniqueid', $request->uniqueid)->exists()) {
+            return response()->json(['status' => 'deduped']);
+        }
+
+        $phone     = $this->normalizePhone($request->input('phone'));
+        $startedAt = \Illuminate\Support\Carbon::parse($request->input('started_at'));
+
+        $path = $request->file('file')->storeAs(
+            'recordings/' . $startedAt->format('Y/m/d'),
+            $request->input('uniqueid') . '.mp3',
+            'local'
+        );
+
+        $data = [
+            'uniqueid'       => $request->input('uniqueid'),
+            'duration'       => $request->input('duration'),
+            'disposition'    => $request->input('disposition'),
+            'recording_path' => $path,
+        ];
+
+        // Сначала пытаемся найти уже залоггированный при начале звонка Call (lbphone.sh,
+        // см. webhook() выше) и дополнить его -- это тот же звонок. Окно ±10 минут, потому что
+        // CDR пишется после завершения звонка, а webhook() -- в начале. Если совпадения нет
+        // (исходящий/внутренний звонок, либо webhook почему-то не сработал) -- заводим новую строку,
+        // чтобы запись не пропала.
+        $existing = \App\Models\Call::where('phone', $phone)
+            ->whereNull('uniqueid')
+            ->whereBetween('called_at', [$startedAt->copy()->subMinutes(10), $startedAt->copy()->addMinutes(10)])
+            ->orderBy('called_at', 'desc')
+            ->first();
+
+        if ($existing) {
+            if ($request->filled('extension') && !$existing->operator_ext) {
+                $data['operator_ext'] = $request->input('extension');
+            }
+            $existing->update($data);
+        } else {
+            $data['phone']        = $phone;
+            $data['called_at']    = $startedAt;
+            $data['event']        = 'recording';
+            $data['operator_ext'] = $request->input('extension');
+            \App\Models\Call::create($data);
+        }
+
+        return response()->json(['status' => 'ok']);
+    }
 }

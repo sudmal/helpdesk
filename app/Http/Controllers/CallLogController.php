@@ -6,6 +6,7 @@ use App\Models\Call;
 use App\Models\IvrLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class CallLogController extends Controller
@@ -133,5 +134,15 @@ class CallLogController extends Controller
             'blockedLabels' => IvrLog::$blockedLabels,
             'showSessionIcon' => (bool) \App\Models\SystemSetting::get('calls_show_session_icon', true),
         ]);
+    }
+
+    /** Прослушивание записи разговора -- файл лежит на приватном disk 'local',
+     * отдаётся только через этот авторизованный маршрут, никакой публичной ссылки. */
+    public function recording(\App\Models\Call $call)
+    {
+        abort_unless(request()->user()->hasPermission('calls.view'), 403);
+        abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
+
+        return Storage::disk('local')->response($call->recording_path);
     }
 }
