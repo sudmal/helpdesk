@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Ticket, TicketType, TicketStatus, Brigade, Address, User, ServiceType, SystemSetting};
+use App\Models\{Ticket, TicketType, TicketStatus, Brigade, Address, User, ServiceType, SystemSetting, Role};
 use App\Services\TicketService;
 use App\Http\Requests\{StoreTicketRequest, UpdateTicketRequest, AddCommentRequest};
 use Illuminate\Http\Request;
@@ -43,7 +43,7 @@ class TicketController extends Controller
         $closedStatusId = Cache::remember('ts_closed_id', 3600,
             fn() => \App\Models\TicketStatus::where('slug', 'closed')->value('id'));
 
-        $tickets = Ticket::with(['address', 'type', 'serviceType', 'status', 'brigade', 'creator', 'assignee', 'closedBy:id,name', 'act:id,ticket_id,number'])
+        $tickets = Ticket::with(['address', 'type', 'serviceType', 'status', 'brigade', 'creator.role:id,name,slug', 'assignee', 'closedBy:id,name', 'act:id,ticket_id,number'])
             ->withCount(['comments', 'attachments'])
             ->when($scopeToTerritory, fn($q) =>
                 $q->whereHas('address', fn($a) => $a->whereIn('territory_id', $userTerritories))
@@ -54,6 +54,7 @@ class TicketController extends Controller
             // в отчёте "Выполнено работ" (2026-09-28), см. ReportsController::worksDoneData.
             ->when($request->type,   fn($q) => $q->whereIn('type_id', explode(',', (string) $request->type)))
             ->when($request->brigade,      fn($q) => $request->brigade === 'none' ? $q->whereNull('brigade_id') : $q->where('brigade_id', $request->brigade))
+            ->when($request->creator_role, fn($q) => $q->whereHas('creator', fn($c) => $c->where('role_id', $request->creator_role)))
             // Период закрытия (2026-09-24) -- ссылки из отчёта "Выполнено работ"
             ->when($request->closed_from, fn($q) => $q->where('closed_at', '>=', $request->closed_from))
             ->when($request->closed_to,   fn($q) => $q->where('closed_at', '<=', $request->closed_to . ' 23:59:59'))
@@ -99,11 +100,12 @@ class TicketController extends Controller
 
         return Inertia::render('Tickets/Index', [
             'tickets'  => $tickets,
-            'filters'  => $request->only(['search', 'status', 'type', 'brigade', 'priority', 'date_from', 'date_to', 'address_id', 'city', 'street', 'building', 'apartment', 'service_type', 'overdue', 'closed_today', 'closed_from', 'closed_to', 'sort', 'sortDir']),
+            'filters'  => $request->only(['search', 'status', 'type', 'brigade', 'priority', 'date_from', 'date_to', 'address_id', 'city', 'street', 'building', 'apartment', 'service_type', 'overdue', 'closed_today', 'closed_from', 'closed_to', 'sort', 'sortDir', 'creator_role']),
             'addressFilterLabel' => $request->address_id ? \App\Models\Address::find($request->address_id)?->full_address : null,
             'statuses' => TicketStatus::active()->get(['id', 'name', 'color', 'slug']),
             'types'    => TicketType::active()->get(['id', 'name', 'color']),
             'brigades'     => Brigade::orderBy('name')->get(['id', 'name']),
+            'roles'        => Role::orderBy('name')->get(['id', 'name', 'slug']),
             'serviceTypes' => \App\Models\ServiceType::active()->get(['id', 'name', 'color']),
             'overdueCount' => Cache::remember('overdue_count', 60, fn() =>
                 Ticket::whereIn('status_id', $nonFinalStatusIds)
