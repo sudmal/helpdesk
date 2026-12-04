@@ -235,6 +235,7 @@ class AddressController extends Controller
      */
     public function setBuildingTerritory(Request $request): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('manage-settings');
         $data = $request->validate([
             'city'         => 'required|string',
             'street'       => 'required|string',
@@ -424,6 +425,7 @@ class AddressController extends Controller
 
     public function bulkSetType(Request $request): \Illuminate\Http\JsonResponse
     {
+        $this->authorize('manage-settings');
         $data = $request->validate([
             'ids'   => 'required|array',
             'ids.*' => 'integer|exists:addresses,id',
@@ -629,6 +631,7 @@ class AddressController extends Controller
     public function destroy(Request $request, Address $address)
     {
         abort_unless($request->user()?->isAdmin(), 403, 'Удаление адресов доступно только администратору.');
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403);
 
         // FK tickets.address_id -- nullOnDelete(): без этой проверки заявки
         // на этот адрес молча остаются с address_id=NULL ("Адрес не указан"),
@@ -663,6 +666,7 @@ class AddressController extends Controller
     private function ensureCanDeleteHierarchy(Request $request): void
     {
         abort_unless($request->user()?->isAdmin(), 403, 'Удаление адресов доступно только администратору.');
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403);
     }
 
     public function destroyCity(Request $request): \Illuminate\Http\JsonResponse
@@ -1062,6 +1066,7 @@ class AddressController extends Controller
 
     public function import(Request $request, AddressImportService $importer)
     {
+        $this->authorize('manage-settings');
         $request->validate([
             'file' => [
                 'required', 'file', 'max:10240',

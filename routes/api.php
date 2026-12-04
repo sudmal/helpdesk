@@ -22,7 +22,9 @@ Route::post('/pbx/recording', [PbxController::class, 'recording']);
 // на стороне биллинга (пуш, не пулл), см. AddressSyncController и память
 // project-billing-address-sync-plan-20261204.
 Route::post('/billing/addresses/sync', [AddressSyncController::class, 'sync'])
-    ->middleware('throttle:30,1');
+    // 30/min мало для полного бэкфилла (ЛанБиллинг ~103 батча на 15k записей),
+    // эндпоинт уже закрыт IP-whitelist'ом + токеном, абузы извне не боимся.
+    ->middleware('throttle:300,1');
 
 // Приём заявок с общего сайта фирмы -- вызывается СЕРВЕРОМ сайта (не браузером
 // посетителя), токен + опциональный IP-allowlist, тот же паттерн, что и

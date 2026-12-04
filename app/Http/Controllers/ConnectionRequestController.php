@@ -624,6 +624,7 @@ class ConnectionRequestController extends Controller
 
     public function destroy(Request $request, ConnectionRequest $connectionRequest)
     {
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403);
         $data = $request->validate(['reason' => 'nullable|string|max:2000']);
 
         // Мягкое удаление (SoftDeletes) -- запись остаётся в БД и в логе,

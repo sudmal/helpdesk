@@ -25,9 +25,13 @@ class AppServiceProvider extends AuthServiceProvider
         // Регистрируем Observer
         Ticket::observe(TicketObserver::class);
 
-        // Gate для проверки настроек
+        // Gate для проверки настроек -- роль + обязательно доверенная сеть
+        // (тот же редактируемый белый список, что и для логина, см.
+        // LoginThrottleService), чтобы адм. действия нельзя было выполнить
+        // даже с правильным паролем, но не из офиса/VPN.
         Gate::define('manage-settings', function ($user) {
-            return $user->canManageSettings();
+            if (!$user->canManageSettings()) return false;
+            return app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip());
         });
     }
 }

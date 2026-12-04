@@ -414,6 +414,7 @@ class ConnectionRequestController extends Controller
 
     public function destroy(ConnectionRequest $connectionRequest): JsonResponse
     {
+        $this->authorize('manage-settings');
         $connectionRequest->delete();
         return response()->json(['message' => 'Заявка удалена']);
     }

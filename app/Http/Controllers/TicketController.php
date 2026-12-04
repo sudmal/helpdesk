@@ -375,6 +375,7 @@ class TicketController extends Controller
     public function destroy(Ticket $ticket): \Illuminate\Http\RedirectResponse
     {
         $this->authorize('delete', $ticket);
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()), 403);
         $ticket->delete();
         return redirect()->route('tickets.index')->with('success', 'Заявка удалена');
     }
@@ -634,6 +635,7 @@ class TicketController extends Controller
 
     public function bulkClose(Request $request): \Illuminate\Http\JsonResponse
     {
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403);
         $request->validate([
             'ids'        => 'required|array|min:1|max:500',
             'ids.*'      => 'integer|exists:tickets,id',
@@ -658,6 +660,7 @@ class TicketController extends Controller
 
     public function bulkReschedule(Request $request): \Illuminate\Http\JsonResponse
     {
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403);
         $request->validate([
             'ids'          => 'required|array|min:1|max:500',
             'ids.*'        => 'integer|exists:tickets,id',

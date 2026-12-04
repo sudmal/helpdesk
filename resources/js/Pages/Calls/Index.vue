@@ -150,16 +150,19 @@
                 <th class="px-2 py-2 text-left">Ожидание</th>
                 <th class="px-2 py-2 text-left">Оператор</th>
                 <th class="px-2 py-2 text-left">Адрес</th>
-                <th class="px-2 py-2 text-left">Кв.</th>
-                <th class="px-2 py-2 text-left">Заявки</th>
                 <th class="px-2 py-2 text-left">Запись</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 text-xs">
               <tr v-for="c in calls.data" :key="c.id" class="hover:bg-gray-50">
                 <td class="px-2 py-0.5 whitespace-nowrap text-gray-500">{{ formatDate(c.called_at) }}</td>
-                <td class="px-2 py-0.5">
-                  <a :href="createTicketUrl(c)" class="text-xs text-green-600 hover:underline whitespace-nowrap">+ заявка</a>
+                <td class="px-2 py-0.5 whitespace-nowrap">
+                  <a :href="createTicketUrl(c)" class="text-xs text-green-600 hover:underline">+ заявка</a>
+                  <span v-if="c.address" class="text-gray-300">&nbsp;(</span>
+                  <a v-if="c.address"
+                     :href="route('tickets.index', { address_id: c.address.id, apartment: c.apartment })"
+                     class="text-xs text-blue-500 hover:underline">все</a>
+                  <span v-if="c.address" class="text-gray-300">)</span>
                 </td>
                 <td class="px-2 py-0.5">
                   <span v-if="c.queue_status === 'answered'" class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium bg-green-100 text-green-700">Принят</span>
@@ -203,25 +206,22 @@
                   <span v-else class="text-gray-300">—</span>
                 </td>
                 <td class="px-2 py-0.5 text-gray-600 font-mono text-xs">{{ c.operator_ext ?? '—' }}</td>
-                <td class="px-2 py-0.5 text-gray-700">{{ callAddressLabel(c) }}</td>
-                <td class="px-2 py-0.5 text-gray-600">{{ c.apartment ?? '—' }}</td>
-                <td class="px-2 py-0.5">
-                  <a v-if="c.address"
-                     :href="route('tickets.index', { address_id: c.address.id, apartment: c.apartment })"
-                     class="text-xs text-blue-500 hover:underline">заявки →</a>
+                <td class="px-2 py-0.5 text-gray-700">
+                  {{ callAddressLabel(c) }}<span v-if="c.apartment" class="text-gray-500">, кв. {{ c.apartment }}</span>
                 </td>
                 <td class="px-2 py-0.5 whitespace-nowrap">
-                  <span v-if="c.recording_path" class="inline-flex items-center gap-1">
+                  <span v-if="c.recording_path && canAccessRecordings" class="inline-flex items-center gap-1">
                     <audio controls preload="none" style="height: 24px; width: 160px"
                            :src="route('calls.recording', c.id)"></audio>
                     <a :href="route('calls.recording.download', c.id)"
                        class="text-xs text-blue-500 hover:underline" title="Скачать запись">⬇</a>
                   </span>
+                  <span v-else-if="c.recording_path" class="text-gray-300" title="Доступно только из доверенной сети">🔒</span>
                   <span v-else class="text-gray-300">—</span>
                 </td>
               </tr>
               <tr v-if="!calls.data.length">
-                <td colspan="14" class="px-2 py-4 text-center text-gray-400">Нет записей</td>
+                <td colspan="12" class="px-2 py-4 text-center text-gray-400">Нет записей</td>
               </tr>
             </tbody>
           </table>
@@ -263,6 +263,7 @@ const props = defineProps({
   blockedLabels: { type: Object, default: () => ({}) },
   showSessionIcon: { type: Boolean, default: true },
   canViewReports:  { type: Boolean, default: false },
+  canAccessRecordings: { type: Boolean, default: false },
 })
 
 const TAB_TITLES = { calls: 'Журнал звонков', techsupport: 'Техподдержка', abonotdel: 'Абонотдел' }
