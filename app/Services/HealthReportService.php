@@ -281,7 +281,11 @@ class HealthReportService
 
     private function services(): array
     {
-        $names = ['nginx', 'php8.2-fpm', 'mariadb', 'redis-server', 'supervisor', 'fail2ban', 'tg-tunnel'];
+        // tg-tunnel остановлен и отключён 2026-11-23 -- доставка Telegram
+        // переехала на HTTPS-релей mail.megatren.eu:54219 (внешний сервер,
+        // не локальный systemd-юнит, тут нечего мониторить), см. память
+        // project-telegram-relay-megatren-20261123.
+        $names = ['nginx', 'php8.2-fpm', 'mariadb', 'redis-server', 'supervisor', 'fail2ban'];
         $cmd   = 'systemctl is-active ' . implode(' ', $names) . ' 2>&1';
         $out   = trim((string) shell_exec($cmd));
         $lines = $out !== '' ? explode("\n", $out) : [];
