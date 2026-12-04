@@ -86,10 +86,10 @@
         <option value="">Все бригады</option>
         <option v-for="b in brigades" :key="b.id" :value="b.id">{{ b.name }}</option>
       </select>
-      <select v-model="localFilters.creator_role" @change="applyFilters"
+      <select v-model="localFilters.creator_department" @change="applyFilters"
               class="border border-gray-200 rounded-lg px-2 py-0.5 text-xs bg-white min-w-[110px]">
         <option value="">Все отделы</option>
-        <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
+        <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
       <select v-model="localFilters.priority" @change="applyFilters"
               class="border border-gray-200 rounded-lg px-2 py-0.5 text-xs bg-white min-w-[90px]">
@@ -186,9 +186,9 @@
               </td>
 
               <!-- Автор -->
-              <td class="px-2 py-px hidden sm:table-cell text-xs text-gray-500 truncate" :title="t.creator?.role?.name">
-                <span v-if="t.creator?.role" class="inline-block px-1 py-0 rounded text-[10px] font-semibold mr-1 align-middle"
-                      :class="roleBadgeClass(t.creator.role.slug)">{{ roleShortLabel(t.creator.role.slug) }}</span>
+              <td class="px-2 py-px hidden sm:table-cell text-xs text-gray-500 truncate" :title="t.creator?.department?.name">
+                <span v-if="t.creator?.department" class="inline-block px-1 py-0 rounded text-[10px] font-semibold mr-1 align-middle"
+                      :class="deptBadgeClass(t.creator.department.slug)">{{ deptShortLabel(t.creator.department.slug) }}</span>
                 {{ t.creator?.login ?? '—' }}
               </td>
               <!-- Адрес + телефон + описание -->
@@ -437,7 +437,7 @@ const props = defineProps({
   types:        Array,
   serviceTypes: { type: Array, default: () => [] },
   brigades:     Array,
-  roles:        { type: Array, default: () => [] },
+  departments:  { type: Array, default: () => [] },
   overdueCount: { type: Number, default: 0 },
   sort:         { type: String, default: 'created_at' },
   sortDir:      { type: String, default: 'desc' },
@@ -450,7 +450,7 @@ const localFilters = ref({
   type:         props.filters?.type         ?? '',
   service_type: props.filters?.service_type ?? '',
   brigade:      props.filters?.brigade      ?? '',
-  creator_role: props.filters?.creator_role ?? '',
+  creator_department: props.filters?.creator_department ?? '',
   priority:     props.filters?.priority     ?? '',
   sort:         props.filters?.sort         ?? 'created_at',
   sortDir:      props.filters?.sortDir      ?? 'desc',
@@ -467,27 +467,25 @@ const localFilters = ref({
 
 const fmtDate = (d) => d ? d.split('-').reverse().join('.') : ''
 
-const ROLE_SHORT = {
-  admin: 'Адм',
-  head_support: 'Н.ТП',
-  operator: 'ТП',
-  foreman: 'Бр',
-  technician: 'Мон',
+const DEPT_SHORT = {
+  tp: 'ТП',
+  montage: 'Мон',
+  subscriber_dept: 'АО',
   peo: 'ПЭО',
   logistics: 'Лог',
-  subscriber_dept: 'АО',
 }
-const ROLE_COLOR = {
-  operator: 'bg-blue-100 text-blue-700',
+const DEPT_COLOR = {
+  tp: 'bg-blue-100 text-blue-700',
+  montage: 'bg-green-100 text-green-700',
   subscriber_dept: 'bg-amber-100 text-amber-700',
-  admin: 'bg-gray-200 text-gray-700',
-  head_support: 'bg-indigo-100 text-indigo-700',
+  peo: 'bg-purple-100 text-purple-700',
+  logistics: 'bg-orange-100 text-orange-700',
 }
-function roleShortLabel(slug) {
-  return ROLE_SHORT[slug] ?? slug
+function deptShortLabel(slug) {
+  return DEPT_SHORT[slug] ?? slug
 }
-function roleBadgeClass(slug) {
-  return ROLE_COLOR[slug] ?? 'bg-gray-100 text-gray-600'
+function deptBadgeClass(slug) {
+  return DEPT_COLOR[slug] ?? 'bg-gray-100 text-gray-600'
 }
 
 // Автообновление каждые 60 сек

@@ -17,7 +17,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable, HasPushSubscriptions, HasApiTokens;
 
     protected $fillable = [
-        'role_id', 'name', 'login', 'email', 'phone', 'password',
+        'role_id', 'department_id', 'name', 'login', 'email', 'phone', 'password',
         'telegram_chat_id', 'max_chat_id',
         'notify_telegram', 'notify_email', 'notify_max', 'notify_on_days_off',
         'is_active', 'onboarding_seen', 'dashboard_sort_mode',
@@ -40,6 +40,17 @@ class User extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    // Орг.отдел -- НЕ то же самое, что роль. Роль даёт права доступа,
+    // отдел -- чисто организационная метка (кто реально откуда: ТП,
+    // Абонотдел, Монтаж...). Несколько ролей могут быть одним отделом
+    // (Оператор ТП + Начальник ТП -- оба "ТП"), и наоборот, одна роль
+    // (Администратор) может скрывать людей из разных настоящих отделов --
+    // для них department_id выставляется вручную, а не выводится из роли.
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
     }
 
     public function brigades(): BelongsToMany

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{TicketType, TicketStatus, User, Role, Territory, ServiceType, SystemSetting, Brigade, Promotion};
+use App\Models\{TicketType, TicketStatus, User, Role, Department, Territory, ServiceType, SystemSetting, Brigade, Promotion};
 use App\Console\Commands\{SendDailySummary, SendEveningReport};
 use App\Services\HealthReportService;
 use Illuminate\Http\Request;
@@ -23,7 +23,7 @@ class SettingsController extends Controller
     {
         $threshold = now()->subMinutes(5);
 
-        return User::with(['role', 'territories', 'brigades', 'tokens'])
+        return User::with(['role', 'department', 'territories', 'brigades', 'tokens'])
             ->orderBy('name')->get()
             ->each(function (User $u) use ($threshold) {
                 $pwaToken = $u->tokens->where('name', 'pwa')->sortByDesc('last_used_at')->first();
@@ -112,6 +112,7 @@ class SettingsController extends Controller
             'promotions'       => Promotion::orderBy('sort_order')->orderBy('name')->get(),
             'users'            => $this->usersWithActivity(),
             'roles'            => Role::orderBy('name')->get(),
+            'departments'      => Department::orderBy('sort_order')->get(),
             // Перенесено со страницы /territories (2026-09-12, раздел
             // упразднён, весь функционал объединён здесь) — всегда все
             // территории независимо от роли смотрящего, с описанием и
@@ -263,6 +264,7 @@ class SettingsController extends Controller
             'phone'            => 'nullable|string|max:20',
             'password'         => 'required|string|min:8|confirmed',
             'role_id'          => 'required|exists:roles,id',
+            'department_id'    => 'nullable|exists:departments,id',
             'telegram_chat_id' => 'nullable|string|max:50',
             'max_chat_id'      => 'nullable|string|max:50',
             'notify_telegram'    => 'boolean',
@@ -297,6 +299,7 @@ class SettingsController extends Controller
             'email'            => 'nullable|email|unique:users,email,' . $user->id,
             'phone'            => 'nullable|string|max:20',
             'role_id'          => 'required|exists:roles,id',
+            'department_id'    => 'nullable|exists:departments,id',
             'is_active'        => 'boolean',
             'telegram_chat_id' => 'nullable|string|max:50',
             'max_chat_id'      => 'nullable|string|max:50',

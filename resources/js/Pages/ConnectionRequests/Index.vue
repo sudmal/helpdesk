@@ -125,9 +125,9 @@
           <option value="connection">Подключение</option>
           <option value="switch">Переключение на PON</option>
         </select>
-        <select v-model="f.creator_role" @change="apply" class="field-input w-auto">
+        <select v-model="f.creator_department" @change="apply" class="field-input w-auto">
           <option value="">Отдел: Все</option>
-          <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
+          <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
         </select>
         <div class="flex gap-2 shrink-0">
           <button @click="apply" class="btn-primary text-sm">Найти</button>
@@ -950,7 +950,7 @@ const props = defineProps({
   promotions:        { type: Array, default: () => [] },
   settings:          { type: Object, default: () => ({ work_hours_start: '09:00', work_hours_end: '17:00', schedule_step_minutes: 30, work_days: '1,2,3,4,5' }) },
   referralSources:   { type: Array, default: () => [] },
-  roles:             { type: Array, default: () => [] },
+  departments:       { type: Array, default: () => [] },
 })
 
 // Локальная реактивная копия -- проще обновлять через router.reload() без
@@ -1098,7 +1098,7 @@ const f = ref({
   brigade:      props.filters?.brigade      ?? '',
   closed_from:  props.filters?.closed_from  ?? '',
   closed_to:    props.filters?.closed_to    ?? '',
-  creator_role: props.filters?.creator_role ?? '',
+  creator_department: props.filters?.creator_department ?? '',
 })
 
 const fmtFilterDate = (d) => d ? d.split('-').reverse().join('.') : ''
@@ -1137,7 +1137,7 @@ function apply() {
 }
 
 function reset() {
-  f.value = { search: '', statuses: [], kind: '', service_type: null, creator_role: '' }
+  f.value = { search: '', statuses: [], kind: '', service_type: null, creator_department: '' }
   router.get(route('connection-requests.index'), { territory: props.selectedTerritory }, { preserveState: true })
 }
 

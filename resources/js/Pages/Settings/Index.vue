@@ -335,6 +335,7 @@
             <tr class="border-b border-gray-100 bg-gray-50/50">
               <th class="text-left px-2 py-1 text-xs text-gray-500 font-medium w-40">Пользователь</th>
               <th class="text-left px-2 py-1 text-xs text-gray-500 font-medium w-20">Роль</th>
+              <th class="text-left px-2 py-1 text-xs text-gray-500 font-medium w-20">Отдел</th>
               <th class="text-left px-2 py-1 text-xs text-gray-500 font-medium w-28">Телефон</th>
               <th class="text-left px-2 py-1 text-xs text-gray-500 font-medium w-14">TG</th>
               <th class="text-left px-2 py-1 text-xs text-gray-500 font-medium w-14">MAX</th>
@@ -356,6 +357,10 @@
               </td>
               <td class="px-2 py-1 overflow-hidden">
                 <span class="text-[11px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-full truncate block w-fit max-w-full">{{ u.role?.name }}</span>
+              </td>
+              <td class="px-2 py-1 overflow-hidden">
+                <span v-if="u.department" class="text-[11px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded-full truncate block w-fit max-w-full">{{ u.department.name }}</span>
+                <span v-else class="text-[11px] text-gray-300">—</span>
               </td>
               <td class="px-2 py-1 text-gray-600 truncate" :title="u.phone ?? '—'">{{ u.phone ?? '—' }}</td>
               <td class="px-2 py-1 text-gray-500 font-mono truncate" :title="u.telegram_chat_id ?? '—'">{{ u.telegram_chat_id ?? '—' }}</td>
@@ -927,6 +932,15 @@
                 </select>
               </div>
             </div>
+            <!-- Отдел -- орг.единица, НЕ то же самое, что роль (см. Department.php):
+                 у Администратора отдел не выводится из роли автоматически -->
+            <div>
+              <label class="field-label">Отдел</label>
+              <select v-model="userForm.department_id" class="field-input">
+                <option value="">— Не указан —</option>
+                <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
+              </select>
+            </div>
             <!-- Бригада -->
             <div>
               <label class="field-label">Бригада</label>
@@ -1269,6 +1283,7 @@ const props = defineProps({
   promotions:     { type: Array, default: () => [] },
   users:          { type: Array, default: () => [] },
   roles:          { type: Array, default: () => [] },
+  departments:    { type: Array, default: () => [] },
   territories:    { type: Array, default: () => [] },
   territoryAccessMatrix: { type: Array, default: () => [] },
   brigades:       { type: Array, default: () => [] },
@@ -1415,7 +1430,7 @@ const filteredUsers = computed(() => {
   })
 })
 const userForm = useForm({
-  name: '', login: '', email: '', phone: '', role_id: '',
+  name: '', login: '', email: '', phone: '', role_id: '', department_id: '',
   telegram_chat_id: '', max_chat_id: '',
   password: '', password_confirmation: '',
   notify_email: true, notify_telegram: false, notify_max: false, notify_on_days_off: true,
@@ -1459,6 +1474,7 @@ function openUserModal(u = null) {
     userForm.email             = u.email           ?? ''
     userForm.phone             = u.phone           ?? ''
     userForm.role_id           = u.role_id         ?? ''
+    userForm.department_id     = u.department_id   ?? ''
     userForm.telegram_chat_id  = u.telegram_chat_id ?? ''
     userForm.max_chat_id       = u.max_chat_id     ?? ''
     userForm.password          = ''
@@ -1472,7 +1488,7 @@ function openUserModal(u = null) {
     userForm.brigade_id        = u.brigades?.[0]?.id ?? ''
   } else {
     userForm.name = ''; userForm.login = ''; userForm.email = ''
-    userForm.phone = ''; userForm.role_id = ''
+    userForm.phone = ''; userForm.role_id = ''; userForm.department_id = ''
     userForm.telegram_chat_id = ''; userForm.max_chat_id = ''
     userForm.password = ''; userForm.password_confirmation = ''
     userForm.notify_email = true; userForm.notify_telegram = false
