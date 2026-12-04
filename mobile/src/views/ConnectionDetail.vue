@@ -24,6 +24,9 @@
               :style="{ background: request.service_type?.color || '#6B7280' }">
           {{ request.service_type.name }}
         </span>
+        <span v-if="request.kind === 'switch'" class="text-white text-xs px-2 py-1 rounded font-bold" style="background:#6366F1">
+          ПЕРЕКЛ
+        </span>
       </div>
 
       <!-- Возможность подключения -->
@@ -43,6 +46,9 @@
         <a v-if="request.phone" :href="'tel:' + request.phone" class="text-[#3B82F6] text-sm block">Тел: {{ request.phone }}</a>
         <div v-if="request.scheduled_at" class="text-[#9E9E9E] text-xs">Дата выезда: {{ formatDate(request.scheduled_at) }}</div>
         <div class="text-[#9E9E9E] text-xs">Территория: {{ request.territory?.name || '—' }}</div>
+        <div v-if="request.brigade" class="text-[#9E9E9E] text-xs">Бригада: {{ request.brigade.name }}</div>
+        <div class="text-[#9E9E9E] text-xs">Вид: {{ request.kind === 'switch' ? 'Переключение на PON' : 'Подключение' }}</div>
+        <div v-if="request.referral_source_label" class="text-[#9E9E9E] text-xs">Откуда узнали: {{ request.referral_source_label }}</div>
         <div class="text-[#9E9E9E] text-xs">Добавил: {{ request.creator || '—' }}</div>
       </div>
 

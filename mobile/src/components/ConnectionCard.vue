@@ -19,7 +19,10 @@
 
       <!-- Строка 1b: бейджи (акт с правками, статус возможности) --
            строго по образцу Android (ConnectionAdapter), см. память проекта. -->
-      <div v-if="showActBadge || feasibilityBadge" class="flex items-center gap-1.5 mt-1">
+      <div v-if="showActBadge || feasibilityBadge || isSwitch" class="flex items-center gap-1.5 mt-1">
+        <span v-if="isSwitch" class="text-white text-[10px] px-1.5 py-0.5 rounded shrink-0 font-bold" style="background:#6366F1">
+          ПЕРЕКЛ
+        </span>
         <span v-if="showActBadge" class="text-black text-[10px] px-1.5 py-0.5 rounded shrink-0" style="background:#FBBF24">
           есть правки акта
         </span>
@@ -59,6 +62,11 @@ const statusLabel = computed(() => statusLabels[props.request.status] || props.r
 const statusColor = computed(() => statusColors[props.request.status] || '#6B7280')
 
 const showActBadge = computed(() => !!props.request.act?.materials_changed_at)
+
+// "ПЕРЕКЛ" -- заявка на переключение на PON, а не обычное подключение.
+// Обычное подключение бейджа не получает (как и на вебе/Android) -- иначе
+// бейдж был бы на каждой строке и перестал бы что-то выделять.
+const isSwitch = computed(() => props.request.kind === 'switch')
 
 // Отклонённые и "невозможные" заявки в приложении вообще не показываются
 // (см. Connections.vue) -- бейдж тут нужен только для двух состояний pending.
