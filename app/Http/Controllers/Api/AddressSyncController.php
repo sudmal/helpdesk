@@ -21,8 +21,13 @@ class AddressSyncController extends Controller
 {
     public function sync(Request $request): JsonResponse
     {
-        $allowedIps = array_filter(array_map('trim', explode(',', config('services.billing_sync.allowed_ips', ''))));
-        if (!empty($allowedIps) && !in_array($request->ip(), $allowedIps)) {
+        // Переиспользуем уже существующий редактируемый белый список IP
+        // (Настройки -> Безопасность, SystemSetting 'login_ip_whitelist',
+        // см. LoginThrottleService) -- он по умолчанию уже включает
+        // 193.233.140.0/22, то есть и ЛанБиллинг (.18), и Felix КТВ (.38).
+        // Отдельный allowlist в .env не нужен -- один список, одно место
+        // редактирования в UI.
+        if (!app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip())) {
             return response()->json(['error' => 'Forbidden'], 403);
         }
 
@@ -35,15 +40,15 @@ class AddressSyncController extends Controller
             'source'              => 'required|in:lanbilling,felix_ktv',
             'addresses'           => 'required|array|max:1000',
             'addresses.*.external_id'     => 'required|string|max:64',
-            'addresses.*.city'            => 'nullable|string|max:100',
-            'addresses.*.street'          => 'nullable|string|max:200',
-            'addresses.*.building'        => 'nullable|string|max:30',
-            'addresses.*.apartment'       => 'nullable|string|max:30',
-            'addresses.*.entrance'        => 'nullable|string|max:10',
-            'addresses.*.floor'           => 'nullable|string|max:10',
-            'addresses.*.subscriber_name' => 'nullable|string|max:200',
-            'addresses.*.phone'           => 'nullable|string|max:30',
-            'addresses.*.contract_no'     => 'nullable|string|max:50',
+            'addresses.*.city'            => 'nullable|string|max:255',
+            'addresses.*.street'          => 'nullable|string|max:255',
+            'addresses.*.building'        => 'nullable|string|max:255',
+            'addresses.*.apartment'       => 'nullable|string|max:255',
+            'addresses.*.entrance'        => 'nullable|string|max:255',
+            'addresses.*.floor'           => 'nullable|string|max:255',
+            'addresses.*.subscriber_name' => 'nullable|string|max:255',
+            'addresses.*.phone'           => 'nullable|string|max:255',
+            'addresses.*.contract_no'     => 'nullable|string|max:255',
             'addresses.*.is_private'      => 'nullable|boolean',
             'addresses.*.raw'             => 'nullable|array',
         ]);
