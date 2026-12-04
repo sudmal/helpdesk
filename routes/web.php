@@ -28,6 +28,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/pbx/lookup', [\App\Http\Controllers\PbxController::class, 'lookup'])->name('pbx.lookup');
     Route::get('/calls', [\App\Http\Controllers\CallLogController::class, 'index'])->name('calls.index');
     Route::get('/calls/{call}/recording', [\App\Http\Controllers\CallLogController::class, 'recording'])->name('calls.recording');
+    Route::get('/calls/{call}/recording/download', [\App\Http\Controllers\CallLogController::class, 'downloadRecording'])->name('calls.recording.download');
 
     // Р—Р°СЏРІРєРё РЅР° РїРѕРґРєР»СЋС‡РµРЅРёРµ
     Route::prefix('connection-requests')->name('connection-requests.')->group(function () {

@@ -145,4 +145,16 @@ class CallLogController extends Controller
 
         return Storage::disk('local')->response($call->recording_path);
     }
+
+    /** Скачивание той же записи с Content-Disposition: attachment (плеер отдаёт inline). */
+    public function downloadRecording(\App\Models\Call $call)
+    {
+        abort_unless(request()->user()->hasPermission('calls.view'), 403);
+        abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
+
+        $phone = preg_replace('/[^0-9]/', '', (string) $call->phone) ?: 'unknown';
+        $name  = 'call_' . $phone . '_' . $call->called_at->format('Y-m-d_Hi') . '.mp3';
+
+        return Storage::disk('local')->download($call->recording_path, $name);
+    }
 }

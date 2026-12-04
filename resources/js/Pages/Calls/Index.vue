@@ -211,8 +211,12 @@
                      class="text-xs text-blue-500 hover:underline">заявки →</a>
                 </td>
                 <td class="px-2 py-0.5 whitespace-nowrap">
-                  <audio v-if="c.recording_path" controls preload="none" style="height: 24px; width: 160px"
-                         :src="route('calls.recording', c.id)"></audio>
+                  <span v-if="c.recording_path" class="inline-flex items-center gap-1">
+                    <audio controls preload="none" style="height: 24px; width: 160px"
+                           :src="route('calls.recording', c.id)"></audio>
+                    <a :href="route('calls.recording.download', c.id)"
+                       class="text-xs text-blue-500 hover:underline" title="Скачать запись">⬇</a>
+                  </span>
                   <span v-else class="text-gray-300">—</span>
                 </td>
               </tr>
