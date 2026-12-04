@@ -22,4 +22,8 @@ return [
         'token'       => env('SPEEDTEST_INTAKE_TOKEN'),
         'allowed_ips' => env('SPEEDTEST_INTAKE_ALLOWED_IPS', ''),
     ],
+    'billing_sync' => [
+        'token'       => env('BILLING_SYNC_TOKEN'),
+        'allowed_ips' => env('BILLING_SYNC_ALLOWED_IPS', ''),
+    ],
 ];

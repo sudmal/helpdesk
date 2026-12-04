@@ -10,10 +10,11 @@ class Address extends Model
     protected $fillable = [
         'territory_id', 'city', 'street', 'building', 'apartment',
         'entrance', 'floor', 'subscriber_name', 'phone', 'contract_no',
-        'lanbilling_id', 'lanbilling_data', 'notes', 'lat', 'lng', 'is_private',
+        'lanbilling_id', 'lanbilling_data', 'felix_id', 'felix_data',
+        'notes', 'lat', 'lng', 'is_private',
     ];
 
-    protected $casts = ['lanbilling_data' => 'array'];
+    protected $casts = ['lanbilling_data' => 'array', 'felix_data' => 'array'];
 
     public function territory(): BelongsTo
     {

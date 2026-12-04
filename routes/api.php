@@ -13,9 +13,16 @@ use App\Models\ServiceType;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\PbxController;
+use App\Http\Controllers\Api\AddressSyncController;
 
 Route::post('/pbx/incoming', [PbxController::class, 'webhook']);
 Route::post('/pbx/recording', [PbxController::class, 'recording']);
+
+// Приём справочника адресов от ЛанБиллинга/Felix КТВ -- вызывается скриптом
+// на стороне биллинга (пуш, не пулл), см. AddressSyncController и память
+// project-billing-address-sync-plan-20261204.
+Route::post('/billing/addresses/sync', [AddressSyncController::class, 'sync'])
+    ->middleware('throttle:30,1');
 
 // Приём заявок с общего сайта фирмы -- вызывается СЕРВЕРОМ сайта (не браузером
 // посетителя), токен + опциональный IP-allowlist, тот же паттерн, что и
