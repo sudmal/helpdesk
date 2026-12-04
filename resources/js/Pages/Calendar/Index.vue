@@ -263,6 +263,11 @@
                     :style="{ backgroundColor: popup.typeColor + '25', borderColor: popup.typeColor + '50' }">
                 {{ popup.type }}
               </span>
+              <span v-if="popup.creatorRoleName"
+                    class="px-2.5 py-1 rounded-full text-xs font-medium"
+                    :class="roleBadgeClass(popup.creatorRoleSlug)">
+                {{ popup.creatorRoleName }}
+              </span>
             </div>
             <p class="text-gray-600">📅 {{ popup.scheduled }}</p>
             <p v-if="popup.phone" class="text-gray-600">📞 {{ popup.phone }}</p>
@@ -336,8 +341,18 @@ const popup = reactive({
   show: false, number: '', address: '',
   status: '', statusColor: '', type: '', typeColor: '',
   brigade: '', scheduled: '', phone: '', description: '', url: '',
-  lastComment: '',
+  lastComment: '', creatorRoleSlug: '', creatorRoleName: '',
 })
+
+const ROLE_COLOR = {
+  operator: 'bg-blue-100 text-blue-700',
+  subscriber_dept: 'bg-amber-100 text-amber-700',
+  admin: 'bg-gray-200 text-gray-700',
+  head_support: 'bg-indigo-100 text-indigo-700',
+}
+function roleBadgeClass(slug) {
+  return ROLE_COLOR[slug] ?? 'bg-gray-100 text-gray-600'
+}
 
 // Split event title into { icon, type, address } for styled rendering
 function titleParts(ev) {
@@ -523,6 +538,8 @@ function openPopup(p) {
     description: p.description,
     lastComment: p.lastComment,
     url:         p.url,
+    creatorRoleSlug: p.creatorRoleSlug,
+    creatorRoleName: p.creatorRoleName,
   })
 }
 

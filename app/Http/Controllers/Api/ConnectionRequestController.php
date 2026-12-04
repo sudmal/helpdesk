@@ -8,9 +8,11 @@ use App\Models\ConnectionRequest;
 use App\Models\ConnectionRequestLog;
 use App\Models\Material;
 use App\Models\Promotion;
+use App\Models\ReferralSource;
 use App\Models\Territory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class ConnectionRequestController extends Controller
@@ -21,7 +23,7 @@ class ConnectionRequestController extends Controller
         $territories  = $this->getUserTerritories($user);
         $territoryIds = $territories->pluck('id');
 
-        $query = ConnectionRequest::with(['territory', 'serviceType', 'creator', 'assignee', 'feasibilityByUser', 'act'])
+        $query = ConnectionRequest::with(['territory', 'serviceType', 'creator', 'assignee', 'feasibilityByUser', 'act', 'brigade'])
             ->whereIn('territory_id', $territoryIds)
             ->where(function ($q) {
                 $q->whereIn('status', ['pending', 'scheduled', 'rejected'])
@@ -62,7 +64,7 @@ class ConnectionRequestController extends Controller
 
     public function show(Request $request, ConnectionRequest $connectionRequest): JsonResponse
     {
-        $connectionRequest->load(['territory', 'serviceType', 'creator', 'assignee', 'feasibilityByUser', 'materials', 'act', 'logs.user']);
+        $connectionRequest->load(['territory', 'serviceType', 'creator', 'assignee', 'feasibilityByUser', 'materials', 'act', 'logs.user', 'brigade']);
         return response()->json($this->formatOne($connectionRequest, withMaterials: true));
     }
 
@@ -416,6 +418,11 @@ class ConnectionRequestController extends Controller
         return response()->json(['message' => 'Заявка удалена']);
     }
 
+    private static function referralSourceLabels(): array
+    {
+        return Cache::remember('referral_source_labels', 3600, fn() => ReferralSource::pluck('label', 'key')->all());
+    }
+
     private function formatOne(ConnectionRequest $r, bool $withMaterials = false): array
     {
         $data = [
@@ -456,6 +463,13 @@ class ConnectionRequestController extends Controller
                 'name'  => $r->serviceType->name,
                 'color' => $r->serviceType->color,
             ] : null,
+            // kind -- "Вид" заявки (Подключение/Переключение на PON), до 2026-12-04 в API вообще не отдавался.
+            'kind'           => $r->kind,
+            'kind_label'     => $r->kind === 'switch' ? 'Переключение на PON' : 'Подключение',
+            'brigade'        => $r->relationLoaded('brigade') && $r->brigade ? ['id' => $r->brigade->id, 'name' => $r->brigade->name] : null,
+            'source'         => $r->source,
+            'referral_source'       => $r->referral_source,
+            'referral_source_label' => $r->referral_source ? (self::referralSourceLabels()[$r->referral_source] ?? $r->referral_source) : null,
             'creator'        => $r->creator?->name,
             'assigned_to'    => $r->assigned_to,
             'assignee'       => $r->assignee ? ['id' => $r->assignee->id, 'name' => $r->assignee->name] : null,

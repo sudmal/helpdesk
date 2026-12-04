@@ -9,6 +9,7 @@ use App\Models\ConnectionRequestLog;
 use App\Models\Material;
 use App\Models\Promotion;
 use App\Models\ReferralSource;
+use App\Models\Role;
 use App\Models\ServiceType;
 use App\Models\SystemSetting;
 use App\Models\Territory;
@@ -41,7 +42,7 @@ class ConnectionRequestController extends Controller
         // Основной список тоже скоупится по территориям (2026-08-04) — раньше
         // фильтровались только счётчики/выпадающий список, сам список заявок
         // на подключение был виден целиком любому пользователю.
-        $query = ConnectionRequest::with(['assignee', 'creator', 'materials', 'territory', 'brigade', 'serviceType', 'act', 'logs:id,connection_request_id,notes,action,user_id,created_at', 'logs.user:id,name'])
+        $query = ConnectionRequest::with(['assignee', 'creator.role:id,name,slug', 'materials', 'territory', 'brigade', 'serviceType', 'act', 'logs:id,connection_request_id,notes,action,user_id,created_at', 'logs.user:id,name'])
             // Заявки с сайта без территории -- "ничьи", видны всем операторам вне
             // обычного скоупа (пока оператор не проставит территорию), см. память
             // project-website-connection-intake. Как только территория выставлена --
@@ -108,6 +109,9 @@ class ConnectionRequestController extends Controller
         if ($request->filled('kind')) {
             $query->where('kind', $request->kind);
         }
+        if ($request->filled('creator_role')) {
+            $query->whereHas('creator', fn($c) => $c->where('role_id', $request->creator_role));
+        }
         // Ссылки из отчёта "Выполнено работ" (2026-09-24): бригада и период закрытия
         // (у заявок на подключение closed_at нет -- период по updated_at, как в отчёте).
         if ($request->filled('brigade')) {
@@ -153,9 +157,10 @@ class ConnectionRequestController extends Controller
 
         return Inertia::render('ConnectionRequests/Index', [
             'requests'           => $query->paginate(50)->withQueryString(),
-            'filters'            => $request->only(['status', 'statuses', 'search', 'territory', 'service_type', 'kind', 'trashed', 'brigade', 'closed_from', 'closed_to']),
+            'filters'            => $request->only(['status', 'statuses', 'search', 'territory', 'service_type', 'kind', 'trashed', 'brigade', 'closed_from', 'closed_to', 'creator_role']),
             'territories'        => $userTerritories->map(fn($t) => ['id' => $t->id, 'name' => $t->name])->values(),
             'brigades'           => Brigade::with(['territories:id,name', 'serviceTypes:id,name'])->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'roles'              => Role::orderBy('name')->get(['id', 'name', 'slug']),
             'serviceTypes'       => ServiceType::active()->get(['id', 'name', 'color']),
             'selectedTerritory'  => $territory ? (int)$territory : null,
             'pendingByTerritory' => $pendingByTerritory,
