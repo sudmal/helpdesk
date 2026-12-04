@@ -325,8 +325,12 @@
       <div class="px-4 py-2 border-b border-gray-100 flex items-center gap-3 flex-wrap">
         <input v-model="userNameFilter" type="text" placeholder="Поиск по имени…" class="field-input text-sm max-w-xs" />
         <select v-model="userRoleFilter" class="field-input text-sm max-w-xs">
-          <option value="">Все отделы</option>
+          <option value="">Все роли</option>
           <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
+        </select>
+        <select v-model="userDepartmentFilter" class="field-input text-sm max-w-xs">
+          <option value="">Все отделы</option>
+          <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
         </select>
       </div>
       <div class="overflow-x-auto">
@@ -1467,11 +1471,13 @@ const testNotifyResult   = ref(null)
 
 const userNameFilter = ref('')
 const userRoleFilter = ref('')
+const userDepartmentFilter = ref('')
 const filteredUsers = computed(() => {
   const q = userNameFilter.value.trim().toLowerCase()
   return props.users.filter(u => {
     if (q && !u.name.toLowerCase().includes(q)) return false
     if (userRoleFilter.value && String(u.role_id) !== String(userRoleFilter.value)) return false
+    if (userDepartmentFilter.value && String(u.department_id) !== String(userDepartmentFilter.value)) return false
     return true
   })
 })
