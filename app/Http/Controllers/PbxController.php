@@ -1439,10 +1439,14 @@ class PbxController extends Controller
         // CDR пишется после завершения звонка, а webhook() -- в начале. Если совпадения нет
         // (исходящий/внутренний звонок, либо webhook почему-то не сработал) -- заводим новую строку,
         // чтобы запись не пропала.
+        // Сортировка по БЛИЗОСТИ к $startedAt, а не просто "последний по времени" --
+        // при повторном звонке с того же номера в пределах 10 минут "desc" уводил
+        // запись не на тот из двух звонков (обнаружено 2026-12-04 после разового
+        // пакетного дозапуска бэклога, см. память project-recording-push-timezone-bug-20261204).
         $existing = \App\Models\Call::where('phone', $phone)
             ->whereNull('uniqueid')
             ->whereBetween('called_at', [$startedAt->copy()->subMinutes(10), $startedAt->copy()->addMinutes(10)])
-            ->orderBy('called_at', 'desc')
+            ->orderByRaw('ABS(TIMESTAMPDIFF(SECOND, called_at, ?))', [$startedAt])
             ->first();
 
         if ($existing) {
