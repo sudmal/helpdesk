@@ -125,6 +125,7 @@
                   <span v-if="titleParts(ev).icon" class="flex-shrink-0 leading-none">{{ titleParts(ev).icon }}</span>
                   <span class="truncate text-xs font-medium text-gray-800 min-w-0 flex-1"
                         :class="ev.extendedProps.isFinal ? 'line-through text-gray-400' : ''">{{ titleParts(ev).address }}</span>
+                  <span v-if="deptAbbr(ev.extendedProps.creatorRoleSlug)" class="flex-shrink-0 font-bold" :style="deptStyle(ev.extendedProps.creatorRoleSlug)">{{ deptAbbr(ev.extendedProps.creatorRoleSlug) }}</span>
                   <span v-if="titleParts(ev).type" class="text-gray-400 font-normal lowercase whitespace-nowrap flex-shrink-0" style="font-size: 10px">{{ titleParts(ev).type }}</span>
                 </div>
               </div>
@@ -156,6 +157,7 @@
                   <span v-if="titleParts(ev).icon" class="flex-shrink-0 leading-none">{{ titleParts(ev).icon }}</span>
                   <span class="truncate text-xs font-medium text-gray-800 min-w-0 flex-1"
                         :class="ev.extendedProps.isFinal ? 'line-through text-gray-400' : ''">{{ titleParts(ev).address }}</span>
+                  <span v-if="deptAbbr(ev.extendedProps.creatorRoleSlug)" class="flex-shrink-0 font-bold" :style="deptStyle(ev.extendedProps.creatorRoleSlug)">{{ deptAbbr(ev.extendedProps.creatorRoleSlug) }}</span>
                   <span v-if="titleParts(ev).type" class="text-gray-400 font-normal lowercase whitespace-nowrap flex-shrink-0" style="font-size: 10px">{{ titleParts(ev).type }}</span>
                 </div>
               </div>
@@ -187,6 +189,7 @@
                   <span v-if="titleParts(ev).icon" class="flex-shrink-0 leading-none">{{ titleParts(ev).icon }}</span>
                   <span class="truncate text-xs font-medium text-gray-800 min-w-0 flex-1"
                         :class="ev.extendedProps.isFinal ? 'line-through text-gray-400' : ''">{{ titleParts(ev).address }}</span>
+                  <span v-if="deptAbbr(ev.extendedProps.creatorRoleSlug)" class="flex-shrink-0 font-bold" :style="deptStyle(ev.extendedProps.creatorRoleSlug)">{{ deptAbbr(ev.extendedProps.creatorRoleSlug) }}</span>
                   <span v-if="titleParts(ev).type" class="text-gray-400 font-normal lowercase whitespace-nowrap flex-shrink-0" style="font-size: 10px">{{ titleParts(ev).type }}</span>
                 </div>
               </div>
@@ -352,6 +355,30 @@ const ROLE_COLOR = {
 }
 function roleBadgeClass(slug) {
   return ROLE_COLOR[slug] ?? 'bg-gray-100 text-gray-600'
+}
+
+const ROLE_SHORT = {
+  admin: 'Адм',
+  head_support: 'Н.ТП',
+  operator: 'ТП',
+  foreman: 'Бр',
+  technician: 'Мон',
+  peo: 'ПЭО',
+  logistics: 'Лог',
+  subscriber_dept: 'АО',
+}
+const ROLE_COLOR_HEX = {
+  operator: { bg: '#DBEAFE', text: '#1D4ED8' },
+  subscriber_dept: { bg: '#FEF3C7', text: '#B45309' },
+  admin: { bg: '#E5E7EB', text: '#374151' },
+  head_support: { bg: '#E0E7FF', text: '#4338CA' },
+}
+function deptAbbr(slug) {
+  return slug ? (ROLE_SHORT[slug] ?? slug) : null
+}
+function deptStyle(slug) {
+  const c = ROLE_COLOR_HEX[slug] ?? { bg: '#F3F4F6', text: '#6B7280' }
+  return { fontSize: '9px', color: c.text, backgroundColor: c.bg, borderRadius: '3px', padding: '0 3px', lineHeight: '12px' }
 }
 
 // Split event title into { icon, type, address } for styled rendering
@@ -642,6 +669,10 @@ const calOptions = computed(() => {
     } else {
       left = arg.event.title
     }
+    const dept     = deptAbbr(p.creatorRoleSlug)
+    const deptStyleObj = deptStyle(p.creatorRoleSlug)
+    const deptCss  = `font-weight:700;white-space:nowrap;flex-shrink:0;margin-left:4px;font-size:${deptStyleObj.fontSize};color:${deptStyleObj.color};background:${deptStyleObj.backgroundColor};border-radius:${deptStyleObj.borderRadius};padding:${deptStyleObj.padding};line-height:${deptStyleObj.lineHeight}`
+    const deptHtml = dept ? `<span style="${deptCss}">${dept}</span>` : ''
     const typeHtml = type
       ? `<span style="font-size:10px;font-weight:400;color:#9ca3af;text-transform:lowercase;white-space:nowrap;flex-shrink:0;margin-left:4px">${type}</span>`
       : ''
@@ -650,7 +681,7 @@ const calOptions = computed(() => {
       ? `<span style="background:#dc2626;color:#fff;font-size:9px;font-weight:600;padding:0 4px;border-radius:6px;white-space:nowrap;flex-shrink:0;margin-left:3px">+${p.daysOverdue}д</span>`
       : ''
     return {
-      html: `<div style="display:flex;align-items:center;padding:1px 4px;font-size:0.75rem;cursor:pointer;min-width:0;opacity:${isFinal ? '0.5' : '1'}"><b style="flex-shrink:0;margin-right:2px">${time}</b><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;text-decoration:${isFinal ? 'line-through' : 'none'}">${left}</span>${overdueHtml}${typeHtml}</div>`,
+      html: `<div style="display:flex;align-items:center;padding:1px 4px;font-size:0.75rem;cursor:pointer;min-width:0;opacity:${isFinal ? '0.5' : '1'}"><b style="flex-shrink:0;margin-right:2px">${time}</b><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;text-decoration:${isFinal ? 'line-through' : 'none'}">${left}</span>${overdueHtml}${deptHtml}${typeHtml}</div>`,
     }
   },
   }
