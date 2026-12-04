@@ -133,7 +133,7 @@ class CallLogController extends Controller
             'actionLabels'  => IvrLog::$actionLabels,
             'blockedLabels' => IvrLog::$blockedLabels,
             'showSessionIcon' => (bool) \App\Models\SystemSetting::get('calls_show_session_icon', true),
-            'canAccessRecordings' => app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()),
+            'canAccessRecordings' => $request->user()->canAccessCallRecordings() || app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()),
         ]);
     }
 
@@ -142,9 +142,12 @@ class CallLogController extends Controller
     public function recording(\App\Models\Call $call)
     {
         abort_unless(request()->user()->hasPermission('calls.view'), 403);
-        // Прослушивание разговоров с абонентами -- только из доверенной сети
-        // (тот же редактируемый белый список, что и для логина), независимо от роли.
-        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()), 403);
+        // Прослушивание разговоров с абонентами -- доверенная сеть ИЛИ отделы ТП/АО/админ.
+        abort_unless(
+            request()->user()->canAccessCallRecordings()
+            || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
+            403
+        );
         abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
 
         return Storage::disk('local')->response($call->recording_path);
@@ -154,7 +157,11 @@ class CallLogController extends Controller
     public function downloadRecording(\App\Models\Call $call)
     {
         abort_unless(request()->user()->hasPermission('calls.view'), 403);
-        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()), 403);
+        abort_unless(
+            request()->user()->canAccessCallRecordings()
+            || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
+            403
+        );
         abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
 
         $phone = preg_replace('/[^0-9]/', '', (string) $call->phone) ?: 'unknown';

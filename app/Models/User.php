@@ -100,6 +100,11 @@ class User extends Authenticatable
         return $this->isAdmin() || $this->isHeadSupport();
     }
 
+    public function canAccessCallRecordings(): bool
+    {
+        return $this->isAdmin() || $this->isHeadSupport() || $this->isOperator() || $this->isSubscriberDept();
+    }
+
     // Отдельно от роли "admin" (которая сейчас у нескольких сотрудников) --
     // узкий флаг для действий, которые должны быть доступны буквально одной
     // учётке, а не всем админам (2026-10-16, прямая просьба пользователя:
