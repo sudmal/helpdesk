@@ -1,6 +1,6 @@
 {
-    "version_code": 144,
-    "version_name": "1.0.0.144",
-    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.144-debug.apk",
-    "changelog": "Исправление ошибок"
+    "version_code": 159,
+    "version_name": "1.0.0.159",
+    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.159-debug.apk",
+    "changelog": "В заявках на подключение теперь виден вид заявки (бейдж ПЕРЕКЛ для переключения на PON), бригада и источник «откуда узнали» в карточке заявки"
 }
