@@ -162,7 +162,7 @@ class DashboardController extends Controller
             ->when($territory,  fn($q) => $q->where('territory_id', $territory))
             ->when(!$territory, fn($q) => $q->whereIn('territory_id', $userTerritories->pluck('id')))
             ->orderBy('scheduled_at')
-            ->get(['id', 'name', 'phone', 'address_string', 'description', 'scheduled_at', 'territory_id', 'service_type_id']);
+            ->get(['id', 'number', 'name', 'phone', 'address_string', 'description', 'scheduled_at', 'territory_id', 'service_type_id']);
 
         // То же самое, но для просроченных (дата подключения уже в прошлом,
         // статус всё ещё scheduled) -- сливается на фронте с overdue.
@@ -173,7 +173,7 @@ class DashboardController extends Controller
             ->when($territory,  fn($q) => $q->where('territory_id', $territory))
             ->when(!$territory, fn($q) => $q->whereIn('territory_id', $userTerritories->pluck('id')))
             ->orderBy('scheduled_at')
-            ->get(['id', 'name', 'phone', 'address_string', 'description', 'scheduled_at', 'territory_id', 'service_type_id']);
+            ->get(['id', 'number', 'name', 'phone', 'address_string', 'description', 'scheduled_at', 'territory_id', 'service_type_id']);
 
         return Inertia::render('Dashboard/Index', [
             'todayTickets'      => $todayTickets,
