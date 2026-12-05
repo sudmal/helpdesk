@@ -278,6 +278,14 @@
                 <p class="text-xs text-gray-400 font-mono truncate">
                   {{ c.phone }}<span v-if="c.queue_status === 'answered' && c.operator_ext"> · принял доб. {{ c.operator_ext }}</span>
                 </p>
+                <span v-if="c.recording_path && canAccessRecordings" class="inline-flex items-center gap-1 mt-1">
+                  <audio controls preload="none" controlslist="nodownload noplaybackrate noremoteplayback"
+                         style="height: 26px; width: 200px"
+                         :src="route('calls.recording', c.id)"></audio>
+                  <a :href="route('calls.recording.download', c.id)"
+                     class="text-xs text-blue-500 hover:underline" title="Скачать запись">⬇</a>
+                </span>
+                <span v-else-if="c.recording_path" class="text-xs text-gray-300" title="Доступно только из доверенной сети">🔒 запись</span>
               </div>
               <Badge small :color="callStatusColor(c.lanbilling_blocked)" :label="callStatusLabel(c.lanbilling_blocked)" />
             </div>
@@ -604,6 +612,7 @@ async function saveGeocode(addressId, lat, lng) {
 const props = defineProps({
   ticket: Object, addressHistory: Array, statuses: Array, brigades: Array,
   recentCalls: { type: Array, default: () => [] },
+  canAccessRecordings: Boolean,
   blockedLabels: { type: Object, default: () => ({}) },
   materialsCatalog: { type: Array, default: () => [] },
   promotions: { type: Array, default: () => [] },

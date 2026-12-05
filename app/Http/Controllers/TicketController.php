@@ -275,7 +275,7 @@ class TicketController extends Controller
                 $recentCalls = \App\Models\Call::where('phone', 'like', "%{$suffix}")
                     ->latest('called_at')
                     ->take(5)
-                    ->get(['id', 'phone', 'called_at', 'lanbilling_blocked', 'operator_ext', 'queue_status']);
+                    ->get(['id', 'phone', 'called_at', 'lanbilling_blocked', 'operator_ext', 'queue_status', 'recording_path']);
             }
         }
 
@@ -283,6 +283,7 @@ class TicketController extends Controller
             'ticket'         => $ticket,
             'addressHistory' => $addressHistory,
             'recentCalls'    => $recentCalls,
+            'canAccessRecordings' => request()->user()->canAccessCallRecordings() || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
             'blockedLabels'  => \App\Models\IvrLog::$blockedLabels,
             'materialsCatalog' => \App\Models\Material::active()->orderBy('sort_order')->orderBy('name')->get(['id','code','name','unit','price']),
             'promotions'     => \App\Models\Promotion::active()->get(['id', 'name', 'price']),
