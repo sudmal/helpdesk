@@ -283,7 +283,9 @@ class TicketController extends Controller
             'ticket'         => $ticket,
             'addressHistory' => $addressHistory,
             'recentCalls'    => $recentCalls,
-            'canAccessRecordings' => request()->user()->canAccessCallRecordings() || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
+            // См. комментарий в CallLogController::index() -- nginx режет
+            // /calls/*/recording вне доверенной сети независимо от роли.
+            'canAccessRecordings' => app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
             'blockedLabels'  => \App\Models\IvrLog::$blockedLabels,
             'materialsCatalog' => \App\Models\Material::active()->orderBy('sort_order')->orderBy('name')->get(['id','code','name','unit','price']),
             'promotions'     => \App\Models\Promotion::active()->get(['id', 'name', 'price']),
