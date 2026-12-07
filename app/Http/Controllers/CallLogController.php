@@ -151,7 +151,14 @@ class CallLogController extends Controller
         );
         abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
 
-        return Storage::disk('local')->response($call->recording_path);
+        // Storage::response() отдаёт StreamedResponse -- она не умеет в HTTP
+        // Range, поэтому плеер не может перемотать на середину записи (браузер
+        // шлёт Range: bytes=.., а сервер всегда отвечал 200 с полным файлом).
+        // response()->file() -- BinaryFileResponse, Range/206 обрабатывается
+        // автоматически (Router::toResponse() вызывает $response->prepare()).
+        return response()->file(Storage::disk('local')->path($call->recording_path), [
+            'Content-Disposition' => 'inline',
+        ]);
     }
 
     /** Скачивание той же записи с Content-Disposition: attachment (плеер отдаёт inline). */

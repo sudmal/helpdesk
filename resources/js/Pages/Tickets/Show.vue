@@ -273,17 +273,17 @@
           <div class="space-y-1.5">
             <div v-for="c in recentCalls" :key="c.id"
                  class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-gray-50">
-              <div class="min-w-0">
+              <div class="min-w-0 flex-1">
                 <p class="text-sm font-medium text-gray-700">{{ formatDate(c.called_at) }}</p>
                 <p class="text-xs text-gray-400 font-mono truncate">
                   {{ c.phone }}<span v-if="c.queue_status === 'answered' && c.operator_ext"> · принял доб. {{ c.operator_ext }}</span>
                 </p>
-                <span v-if="c.recording_path && canAccessRecordings" class="inline-flex items-center gap-1 mt-1">
+                <span v-if="c.recording_path && canAccessRecordings" class="flex items-center gap-1 mt-1 w-full">
                   <audio controls preload="none" controlslist="nodownload noplaybackrate noremoteplayback"
-                         style="height: 26px; width: 200px"
+                         style="height: 26px" class="flex-1 min-w-0"
                          :src="route('calls.recording', c.id)"></audio>
                   <a :href="route('calls.recording.download', c.id)"
-                     class="text-xs text-blue-500 hover:underline" title="Скачать запись">⬇</a>
+                     class="text-xs text-blue-500 hover:underline shrink-0" title="Скачать запись">⬇</a>
                 </span>
                 <span v-else-if="c.recording_path" class="text-xs text-gray-300" title="Доступно только из доверенной сети">🔒 запись</span>
               </div>
