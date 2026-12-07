@@ -30,8 +30,15 @@ class AppServiceProvider extends AuthServiceProvider
         // LoginThrottleService), чтобы адм. действия нельзя было выполнить
         // даже с правильным паролем, но не из офиса/VPN.
         Gate::define('manage-settings', function ($user) {
-            if (!$user->canManageSettings()) return false;
-            return app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip());
+            if (!$user->canManageSettings()) {
+                return \Illuminate\Auth\Access\Response::deny('Недостаточно прав для доступа к настройкам.');
+            }
+            if (!app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip())) {
+                return \Illuminate\Auth\Access\Response::deny(
+                    'Настройки доступны только из доверенной сети. Текущий IP-адрес не входит в список доверенных -- обратитесь к администратору, чтобы добавить его (список редактируется на вкладке Общие, но раз вы заблокированы -- потребуется доступ другого администратора из доверенной сети или к серверу напрямую).'
+                );
+            }
+            return true;
         });
     }
 }

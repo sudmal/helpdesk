@@ -14,7 +14,7 @@
         <div class="text-5xl mb-4">{{ content.icon }}</div>
         <div class="text-xs font-mono text-blue-300/60 mb-2 tracking-widest">ОШИБКА {{ status }}</div>
         <h1 class="text-xl font-semibold text-white mb-3">{{ content.title }}</h1>
-        <p class="text-sm text-blue-200/80 leading-relaxed mb-7">{{ content.message }}</p>
+        <p class="text-sm text-blue-200/80 leading-relaxed mb-7">{{ detail || content.message }}</p>
 
         <div class="flex flex-col gap-2.5">
           <button v-if="autoReloadIn !== null" @click="reload"
@@ -50,6 +50,7 @@ import { Head } from '@inertiajs/vue3'
 
 const props = defineProps({
   status: { type: Number, required: true },
+  detail: { type: String, default: null },
 })
 
 const texts = {

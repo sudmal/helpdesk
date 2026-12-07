@@ -48,7 +48,14 @@ return Application::configure(basePath: dirname(__DIR__))
             $status = $response->getStatusCode();
 
             if (!$request->expectsJson() && in_array($status, [403, 404, 405, 419, 429, 500, 503], true)) {
-                return Inertia::render('Errors/Show', ['status' => $status])
+                // Показываем конкретную причину отказа (напр. "не из доверенной
+                // сети", а не просто "нет прав"), если она осмысленная -- пустое
+                // сообщение (abort() без текста) и дефолтный текст Laravel для
+                // Gate-отказа без причины новой информации не несут.
+                $message = trim((string) $exception->getMessage());
+                $detail  = ($message !== '' && $message !== 'This action is unauthorized.') ? $message : null;
+
+                return Inertia::render('Errors/Show', ['status' => $status, 'detail' => $detail])
                     ->toResponse($request)
                     ->setStatusCode($status);
             }

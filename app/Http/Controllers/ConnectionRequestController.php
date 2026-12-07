@@ -624,7 +624,7 @@ class ConnectionRequestController extends Controller
 
     public function destroy(Request $request, ConnectionRequest $connectionRequest)
     {
-        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403);
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Это действие разрешено только из доверенной сети. Текущий IP-адрес не входит в список доверенных -- обратитесь к администратору (Настройки → Общие → Доверенные IP / сети).");
         $data = $request->validate(['reason' => 'nullable|string|max:2000']);
 
         // Мягкое удаление (SoftDeletes) -- запись остаётся в БД и в логе,

@@ -146,7 +146,8 @@ class CallLogController extends Controller
         abort_unless(
             request()->user()->canAccessCallRecordings()
             || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
-            403
+            403,
+            "Прослушивание записей разговоров доступно ролям ТП/Абонентского отдела/администратора либо из доверенной сети. Ни того, ни другого условия нет -- обратитесь к администратору."
         );
         abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
 
@@ -160,7 +161,8 @@ class CallLogController extends Controller
         abort_unless(
             request()->user()->canAccessCallRecordings()
             || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
-            403
+            403,
+            "Прослушивание записей разговоров доступно ролям ТП/Абонентского отдела/администратора либо из доверенной сети. Ни того, ни другого условия нет -- обратитесь к администратору."
         );
         abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
 
