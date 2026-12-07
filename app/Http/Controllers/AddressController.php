@@ -894,7 +894,7 @@ class AddressController extends Controller
             // 23A" не находили вообще ничего (дом "20" не существует, реальный
             // дом "23A" утекал в apartmentHint или вообще терялся).
             $tailNums = [];
-            while (!empty($textWords) && count($tailNums) < 2 && preg_match('/^\d+[а-яёa-z]?$/iu', end($textWords))) {
+            while (!empty($textWords) && count($tailNums) < 2 && preg_match('/^\d+(\/\d+)?[а-яёa-z]?$/iu', end($textWords))) {
                 $tailNums[] = array_pop($textWords);
             }
             $tailNums = array_reverse($tailNums);
