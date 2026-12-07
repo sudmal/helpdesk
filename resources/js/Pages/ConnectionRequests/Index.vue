@@ -840,6 +840,35 @@
             Заявка удалена {{ fmtDateTime(detailData.deleted_at) }}
           </div>
 
+          <!-- Звонки абонента -- первые несколько звонков по этому номеру, если нашлись (тот же
+          блок, что и на карточке заявки). -->
+          <div v-if="detailData.recent_calls?.length" class="border-t border-gray-100 pt-3">
+            <div class="text-xs font-medium text-gray-500 mb-2">Звонки абонента</div>
+            <div class="space-y-1.5">
+              <div v-for="c in detailData.recent_calls" :key="c.id"
+                   class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-gray-50">
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-gray-700">{{ fmtDateTime(c.called_at) }}</p>
+                  <p class="text-xs text-gray-400 font-mono truncate">
+                    {{ c.phone }}<span v-if="c.queue_status === 'answered' && c.operator_ext"> · принял доб. {{ c.operator_ext }}</span>
+                  </p>
+                  <span v-if="c.recording_path && detailData.can_access_recordings" class="flex items-center gap-1 mt-1 w-full">
+                    <audio controls preload="none" controlslist="nodownload noplaybackrate noremoteplayback"
+                           style="height: 26px" class="flex-1 min-w-0"
+                           :src="route('calls.recording', c.id)"></audio>
+                    <a :href="route('calls.recording.download', c.id)"
+                       class="text-xs text-blue-500 hover:underline shrink-0" title="Скачать запись">⬇</a>
+                  </span>
+                  <span v-else-if="c.recording_path" class="text-xs text-gray-300" title="Доступно только из доверенной сети">🔒 запись</span>
+                </div>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
+                      :style="{ color: c.status_color, backgroundColor: c.status_color + '1a' }">
+                  ● {{ c.status_label }}
+                </span>
+              </div>
+            </div>
+          </div>
+
           <!-- Материалы (теперь на акте, не на самой заявке) -->
           <div v-if="detailData.act?.materials && detailData.act.materials.length" class="border-t border-gray-100 pt-3">
             <div class="text-xs font-medium text-gray-500 mb-2">Использованные материалы</div>

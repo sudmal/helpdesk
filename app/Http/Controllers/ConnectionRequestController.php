@@ -642,7 +642,42 @@ class ConnectionRequestController extends Controller
     {
         $connectionRequest = ConnectionRequest::withTrashed()->findOrFail($id);
         $connectionRequest->load(['creator', 'assignee', 'territory', 'brigade', 'serviceType', 'materials', 'logs.user', 'act.materials', 'act.promotion']);
-        return response()->json($connectionRequest);
+
+        // Звонки абонента по номеру -- тот же принцип, что и в TicketController::show()
+        // (сравнение по последним 7 цифрам, т.к. формат номера из заявки/АТС
+        // не всегда совпадает дословно). Показываем только первые 3 -- это
+        // справочный блок в модалке заявки, а не полная история звонков (она есть
+        // в Журнале звонков по этому номеру).
+        $recentCalls = [];
+        if ($connectionRequest->phone) {
+            $suffix = substr(preg_replace('/\D/', '', $connectionRequest->phone), -7);
+            if ($suffix) {
+                $recentCalls = \App\Models\Call::where('phone', 'like', "%{$suffix}")
+                    ->latest('called_at')
+                    ->take(3)
+                    ->get(['id', 'phone', 'called_at', 'lanbilling_blocked', 'operator_ext', 'queue_status', 'recording_path'])
+                    ->map(function ($c) {
+                        return [
+                            'id'             => $c->id,
+                            'phone'          => $c->phone,
+                            'called_at'      => $c->called_at,
+                            'operator_ext'   => $c->operator_ext,
+                            'queue_status'   => $c->queue_status,
+                            'recording_path' => $c->recording_path,
+                            'status_label'   => \App\Models\IvrLog::$blockedLabels[$c->lanbilling_blocked]
+                                ?? ($c->lanbilling_blocked === null ? 'Неизвестно' : "Код {$c->lanbilling_blocked}"),
+                            'status_color'   => $c->lanbilling_blocked === null ? '#94a3b8' : ($c->lanbilling_blocked === 0 ? '#16a34a' : '#dc2626'),
+                        ];
+                    });
+            }
+        }
+
+        $data = $connectionRequest->toArray();
+        $data['recent_calls']          = $recentCalls;
+        $data['can_access_recordings'] = request()->user()->canAccessCallRecordings()
+            || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip());
+
+        return response()->json($data);
     }
 
     private function logEvent(ConnectionRequest $req, ?int $userId, string $action, ?string $notes = null, ?array $meta = null): void
