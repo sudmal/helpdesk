@@ -180,6 +180,32 @@
           </div>
         </div>
 
+        <div class="border-t border-gray-100 pt-4">
+          <h2 class="font-semibold mb-2">🌐 Доверенные IP / сети</h2>
+          <p class="text-xs text-gray-500 mb-2">
+            Общий список для всех проверок доверенной сети: исключение из защиты от перебора
+            (не блокируются, не считаются в попытках), доступ к записям разговоров независимо
+            от роли, и другие операции с проверкой доверенной сети — по одному CIDR или IP на
+            строку (или через запятую). Например: <code class="font-mono">192.168.1.0/24</code>.
+          </p>
+          <textarea v-model="securityModal.whitelistDraft" rows="6"
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono resize-none
+                           focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    placeholder="193.233.140.0/22&#10;212.66.43.0/24&#10;10.0.0.0/8"></textarea>
+          <p v-if="securityModal.whitelistError" class="text-xs text-red-600 mt-1">{{ securityModal.whitelistError }}</p>
+          <div class="flex justify-end gap-2 mt-2">
+            <button type="button" @click="securityModal.whitelistDraft = securityModal.data?.whitelist ?? ''"
+                    class="px-3 py-1.5 text-sm border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600">
+              Отменить изменения
+            </button>
+            <button type="button" @click="saveWhitelist"
+                    :disabled="securityModal.whitelistSaving"
+                    class="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium disabled:opacity-50">
+              {{ securityModal.whitelistSaving ? 'Сохранение...' : 'Сохранить' }}
+            </button>
+          </div>
+        </div>
+
         <div class="pt-2">
           <button class="btn-primary text-sm">Сохранить настройки</button>
         </div>
@@ -1240,11 +1266,6 @@
                 :class="securityModal.tab === 'log' ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700'">
           Журнал попыток
         </button>
-        <button @click="securityModal.tab = 'whitelist'"
-                class="px-4 py-2 text-sm font-medium border-b-2 transition-colors"
-                :class="securityModal.tab === 'whitelist' ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700'">
-          Белый список
-        </button>
       </div>
       <div v-if="securityModal.loading" class="py-10 text-center text-gray-400">Загрузка...</div>
       <div v-else-if="securityModal.tab === 'blocked'">
@@ -1289,28 +1310,6 @@
               </tr>
             </tbody>
           </table>
-        </div>
-      </div>
-      <div v-else-if="securityModal.tab === 'whitelist'">
-        <p class="text-xs text-gray-500 mb-2">
-          Эти сети/адреса никогда не блокируются и не учитываются в счётчике неудачных попыток входа —
-          по одному CIDR или IP на строку (или через запятую). Например: <code class="font-mono">192.168.1.0/24</code>.
-        </p>
-        <textarea v-model="securityModal.whitelistDraft" rows="8"
-                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono resize-none
-                         focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                  placeholder="193.233.140.0/22&#10;212.66.43.0/24&#10;10.0.0.0/8"></textarea>
-        <p v-if="securityModal.whitelistError" class="text-xs text-red-600 mt-1">{{ securityModal.whitelistError }}</p>
-        <div class="flex justify-end gap-2 mt-3">
-          <button @click="securityModal.whitelistDraft = securityModal.data.whitelist"
-                  class="px-3 py-1.5 text-sm border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600">
-            Отменить изменения
-          </button>
-          <button @click="saveWhitelist"
-                  :disabled="securityModal.whitelistSaving"
-                  class="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium disabled:opacity-50">
-            {{ securityModal.whitelistSaving ? 'Сохранение...' : 'Сохранить' }}
-          </button>
         </div>
       </div>
     </Modal>
@@ -1980,7 +1979,10 @@ async function loadHealth() {
   }
 }
 
-watch(activeTab, (tab) => { if (tab === 'health' && !health.value.data) loadHealth() })
+watch(activeTab, (tab) => {
+  if (tab === 'health' && !health.value.data) loadHealth()
+  if (tab === 'general' && !securityModal.value.data) loadSecurityData()
+})
 
 function diskBarClass(pct) {
   if (pct >= 90) return 'bg-red-500'
@@ -2109,10 +2111,8 @@ const securityModal = ref({
   whitelistDraft: '', whitelistSaving: false, whitelistError: '',
 })
 
-async function openSecurityModal() {
-  securityModal.value.show    = true
+async function loadSecurityData() {
   securityModal.value.loading = true
-  securityModal.value.data    = null
   try {
     const { data } = await axios.get(route('settings.security.data'))
     securityModal.value.data = data
@@ -2123,6 +2123,11 @@ async function openSecurityModal() {
   } finally {
     securityModal.value.loading = false
   }
+}
+
+async function openSecurityModal() {
+  securityModal.value.show = true
+  if (!securityModal.value.data) await loadSecurityData()
 }
 
 async function saveWhitelist() {

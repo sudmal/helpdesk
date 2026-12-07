@@ -133,11 +133,7 @@ class CallLogController extends Controller
             'actionLabels'  => IvrLog::$actionLabels,
             'blockedLabels' => IvrLog::$blockedLabels,
             'showSessionIcon' => (bool) \App\Models\SystemSetting::get('calls_show_session_icon', true),
-            // Плеер показываем только если реально сыграет -- /calls/*/recording
-            // жёстко режется на nginx для не-доверенной сети (см. $trusted_net
-            // в vhost), роль тут не спасает: показывать активный плеер,
-            // который всё равно получит 403, хуже, чем честный замок.
-            'canAccessRecordings' => app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()),
+            'canAccessRecordings' => $request->user()->canAccessCallRecordings() || app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()),
         ]);
     }
 
