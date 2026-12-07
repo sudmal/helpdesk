@@ -97,7 +97,7 @@
     </div>
 
     <!-- ── Общие настройки ── -->
-    <div v-if="activeTab === 'general'" class="p-4 max-w-xl">
+    <div v-if="activeTab === 'general'" class="p-4 max-w-3xl">
       <form @submit.prevent="saveGeneral" class="bg-white rounded-2xl border border-gray-200 p-6 space-y-5">
         <h2 class="font-semibold mb-1">Рабочее время и расписание</h2>
 
