@@ -690,25 +690,48 @@
           <!-- Диск -->
           <div class="bg-white border border-gray-200 rounded-xl p-3.5">
             <h3 class="font-medium text-sm text-gray-700 mb-2">💾 Диск</h3>
-            <div class="w-full bg-gray-100 rounded-full h-2 mb-1.5 overflow-hidden">
-              <div class="h-full rounded-full" :class="diskBarClass(health.data.disk.used_pct)"
-                   :style="{ width: (health.data.disk.used_pct ?? 0) + '%' }"></div>
-            </div>
-            <p class="text-xs text-gray-500 mb-2">{{ fmtBytes(health.data.disk.used_bytes) }} / {{ fmtBytes(health.data.disk.total_bytes) }} ({{ health.data.disk.used_pct }}%)</p>
+            <div class="flex gap-4">
+              <div class="w-[230px] shrink-0">
+                <div class="w-full bg-gray-100 rounded-full h-2 mb-1.5 overflow-hidden">
+                  <div class="h-full rounded-full" :class="diskBarClass(health.data.disk.used_pct)"
+                       :style="{ width: (health.data.disk.used_pct ?? 0) + '%' }"></div>
+                </div>
+                <p class="text-xs text-gray-500 mb-2">{{ fmtBytes(health.data.disk.used_bytes) }} / {{ fmtBytes(health.data.disk.total_bytes) }} ({{ health.data.disk.used_pct }}%)</p>
 
-            <template v-if="health.data.smart">
-              <p><span class="text-xs text-gray-400">SMART: </span>
-                <span :class="health.data.smart.passed ? 'text-green-600' : 'text-red-600'" class="font-medium">
-                  {{ health.data.smart.passed ? 'PASSED' : 'FAILED' }}
-                </span>
-              </p>
-              <p v-if="health.data.smart.lifetime_remain_pct !== null"><span class="text-xs text-gray-400">Ресурс SSD: </span>{{ health.data.smart.lifetime_remain_pct }}%</p>
-              <p><span class="text-xs text-gray-400">Reallocated blocks: </span>{{ health.data.smart.reallocated_blocks ?? '—' }}</p>
-              <p><span class="text-xs text-gray-400">Наработка: </span>{{ health.data.smart.power_on_hours ?? '—' }} ч</p>
-              <p v-if="health.data.smart.temperature_c"><span class="text-xs text-gray-400">Температура: </span>{{ health.data.smart.temperature_c }}°C</p>
-              <p class="text-[11px] text-gray-400 mt-1">Снимок SMART обновляется раз в 10 мин, на {{ fmtSnapshotTime(health.data.smart.snapshot_at) }}</p>
-            </template>
-            <p v-else class="text-xs text-gray-400">SMART недоступен</p>
+                <template v-if="health.data.smart">
+                  <p><span class="text-xs text-gray-400">SMART: </span>
+                    <span :class="health.data.smart.passed ? 'text-green-600' : 'text-red-600'" class="font-medium">
+                      {{ health.data.smart.passed ? 'PASSED' : 'FAILED' }}
+                    </span>
+                  </p>
+                  <p v-if="health.data.smart.lifetime_remain_pct !== null"><span class="text-xs text-gray-400">Ресурс SSD: </span>{{ health.data.smart.lifetime_remain_pct }}%</p>
+                  <p><span class="text-xs text-gray-400">Reallocated blocks: </span>{{ health.data.smart.reallocated_blocks ?? '—' }}</p>
+                  <p><span class="text-xs text-gray-400">Наработка: </span>{{ health.data.smart.power_on_hours ?? '—' }} ч</p>
+                  <p v-if="health.data.smart.temperature_c"><span class="text-xs text-gray-400">Температура: </span>{{ health.data.smart.temperature_c }}°C</p>
+                  <p class="text-[11px] text-gray-400 mt-1">Снимок SMART обновляется раз в 10 мин, на {{ fmtSnapshotTime(health.data.smart.snapshot_at) }}</p>
+                </template>
+                <p v-else class="text-xs text-gray-400">SMART недоступен</p>
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <p class="text-xs text-gray-400 mb-1">Занятость по дням</p>
+                <div v-if="diskHistoryPoints.length < 3" class="text-xs text-gray-400 py-8 text-center">
+                  Копится история (снимок раз в сутки) — график и прогноз появятся через несколько дней
+                </div>
+                <template v-else>
+                  <svg :viewBox="`0 0 ${DISK_CHART_W} ${DISK_CHART_H}`" preserveAspectRatio="none" class="w-full" style="max-height: 140px">
+                    <g v-for="g in diskChart.gridY" :key="g.label">
+                      <line :x1="28" :x2="DISK_CHART_W - 6" :y1="g.y" :y2="g.y" stroke="#e5e7eb" stroke-width="1" />
+                      <text :x="24" :y="g.y + 3" text-anchor="end" font-size="9" fill="#9ca3af">{{ g.label }}%</text>
+                    </g>
+                    <text v-for="(t, i) in diskChart.xTicks" :key="i" :x="t.x" :y="DISK_CHART_H - 2" text-anchor="middle" font-size="9" fill="#9ca3af">{{ t.label }}</text>
+                    <path :d="diskChart.areaPath" fill="#2a78d61a" stroke="none" />
+                    <path :d="diskChart.path" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <p class="text-xs mt-1" :class="diskForecastClass">{{ diskForecastText }}</p>
+                </template>
+              </div>
+            </div>
           </div>
 
           <!-- CPU/RAM -->
@@ -2082,6 +2105,61 @@ function fmtBytes(bytes) {
   const gb = bytes / 1024 / 1024 / 1024
   return gb >= 1 ? `${gb.toFixed(1)} ГБ` : `${(bytes / 1024 / 1024).toFixed(0)} МБ`
 }
+
+// ── Диск: занятость по дням (disk-history-snapshot.timer пишет раз в сутки) ──
+const DISK_CHART_W = 280
+const DISK_CHART_H = 120
+const DISK_CHART_PAD = { top: 10, right: 6, bottom: 14, left: 28 }
+
+const diskHistoryPoints = computed(() => health.value.data?.disk_history ?? [])
+
+const diskChart = computed(() => {
+  const points = diskHistoryPoints.value
+  const plotW  = DISK_CHART_W - DISK_CHART_PAD.left - DISK_CHART_PAD.right
+  const plotH  = DISK_CHART_H - DISK_CHART_PAD.top - DISK_CHART_PAD.bottom
+
+  const xMin = points[0].ts
+  const xMax = points[points.length - 1].ts
+  const span = Math.max(1, xMax - xMin)
+
+  const xScale = (ts) => DISK_CHART_PAD.left + ((ts - xMin) / span) * plotW
+  const yScale = (pct) => DISK_CHART_PAD.top + (1 - Math.min(100, Math.max(0, pct)) / 100) * plotH
+
+  const pts = points.map((p) => ({ x: xScale(p.ts), y: yScale(p.used_pct), ts: p.ts, value: p.used_pct }))
+
+  const path = pts.length ? 'M' + pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L') : ''
+  const baseline = (DISK_CHART_PAD.top + plotH).toFixed(1)
+  const areaPath = pts.length
+    ? `${path} L${pts[pts.length - 1].x.toFixed(1)},${baseline} L${pts[0].x.toFixed(1)},${baseline} Z`
+    : ''
+
+  const gridY  = [0, 50, 100].map((v) => ({ y: yScale(v), label: v }))
+  const xTicks = [
+    { x: xScale(xMin), label: fmtDiskDate(xMin) },
+    { x: xScale(xMax), label: fmtDiskDate(xMax) },
+  ]
+
+  return { path, areaPath, gridY, xTicks }
+})
+
+function fmtDiskDate(ts) {
+  return new Date(ts * 1000).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
+}
+
+const diskForecastText = computed(() => {
+  const days = health.value.data?.disk_forecast_days
+  if (days === null || days === undefined) return 'Рост не обнаружен — прогноз не требуется'
+  if (days <= 0) return 'Место уже заканчивается'
+  return `Прогноз: закончится примерно через ${days} дн.`
+})
+
+const diskForecastClass = computed(() => {
+  const days = health.value.data?.disk_forecast_days
+  if (days === null || days === undefined) return 'text-gray-400'
+  if (days <= 14) return 'text-red-600 font-medium'
+  if (days <= 30) return 'text-amber-600'
+  return 'text-gray-500'
+})
 
 function fmtBackupDate(unixTs) {
   if (!unixTs) return '—'

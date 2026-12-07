@@ -8,8 +8,13 @@ class HealthReportService
 
     public function collect(): array
     {
+        $disk        = $this->disk();
+        $diskHistory = $this->diskHistory();
+
         return [
-            'disk'     => $this->disk(),
+            'disk'               => $disk,
+            'disk_history'       => $diskHistory,
+            'disk_forecast_days' => $this->diskForecastDays($diskHistory, $disk['total_bytes']),
             'smart'    => $this->smart(),
             'raid'     => $this->raid(),
             'cpu'      => $this->cpu(),
@@ -165,6 +170,11 @@ class HealthReportService
     // паттерном, что и SMART выше (root пишет в /var/cache, PHP-FPM только читает).
     private const HISTORY_PATH = '/var/cache/vega8-resource-history.jsonl';
 
+    // История занятости диска за ~90 дней для графика и прогноза на вкладке
+    // "Здоровье сервера" -- disk-history-snapshot.timer пишет раз в сутки,
+    // тот же паттерн root-пишет/www-data-читает, что и history() выше.
+    private const DISK_HISTORY_PATH = '/var/cache/vega8-disk-history.jsonl';
+
     private function history(): array
     {
         if (!is_file(self::HISTORY_PATH)) {
@@ -196,6 +206,78 @@ class HealthReportService
         return $rows;
     }
 
+    private function diskHistory(): array
+    {
+        if (!is_file(self::DISK_HISTORY_PATH)) {
+            return [];
+        }
+
+        $raw = @file_get_contents(self::DISK_HISTORY_PATH);
+        if (!$raw) {
+            return [];
+        }
+
+        $rows = [];
+        foreach (explode("\n", trim($raw)) as $line) {
+            if ($line === '') {
+                continue;
+            }
+            $row = json_decode($line, true);
+            if (!is_array($row) || !isset($row['ts'], $row['used_bytes'], $row['total_bytes'])) {
+                continue;
+            }
+            $rows[] = [
+                'ts'          => $row['ts'],
+                'used_bytes'  => $row['used_bytes'],
+                'total_bytes' => $row['total_bytes'],
+                'used_pct'    => $row['total_bytes'] > 0 ? round($row['used_bytes'] / $row['total_bytes'] * 100, 1) : null,
+            ];
+        }
+
+        return $rows;
+    }
+
+    // Линейная регрессия used_bytes(ts) по накопленной истории -- прогноз,
+    // через сколько дней место закончится при текущем темпе роста. null,
+    // если точек мало или тренд не растёт (уменьшение/стабильность пугать
+    // пользователя не должно).
+    private function diskForecastDays(array $history, int $totalBytes): ?int
+    {
+        $n = count($history);
+        if ($n < 3) {
+            return null;
+        }
+
+        $sumX = $sumY = $sumXY = $sumXX = 0;
+        $t0 = $history[0]['ts'];
+        foreach ($history as $row) {
+            $x = $row['ts'] - $t0;
+            $y = $row['used_bytes'];
+            $sumX  += $x;
+            $sumY  += $y;
+            $sumXY += $x * $y;
+            $sumXX += $x * $x;
+        }
+
+        $denom = $n * $sumXX - $sumX * $sumX;
+        if ($denom == 0) {
+            return null;
+        }
+
+        $slope = ($n * $sumXY - $sumX * $sumY) / $denom; // байт/сек
+        if ($slope <= 0) {
+            return null;
+        }
+
+        $lastUsed = end($history)['used_bytes'];
+        $remainingBytes = $totalBytes - $lastUsed;
+        if ($remainingBytes <= 0) {
+            return 0;
+        }
+
+        return (int) round(($remainingBytes / $slope) / 86400);
+    }
+
     private function uptime(): ?float
     {
         $raw = @file_get_contents('/proc/uptime');
@@ -217,6 +299,10 @@ class HealthReportService
 
         if (($report['disk']['used_pct'] ?? 0) >= 90) {
             $issues[] = "Диск заполнен на {$report['disk']['used_pct']}%";
+        }
+
+        if (($report['disk_forecast_days'] ?? null) !== null && $report['disk_forecast_days'] <= 14) {
+            $issues[] = "Прогноз: место на диске закончится примерно через {$report['disk_forecast_days']} дн.";
         }
 
         // Бэкап — раз в сутки в 03:00, порог с запасом на случай задержки
