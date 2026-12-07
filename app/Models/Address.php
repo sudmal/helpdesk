@@ -184,6 +184,33 @@ class Address extends Model
         return null;
     }
 
+    /**
+     * Биллинг иногда присылает в поле "улица" сразу номер дома и описание
+     * торговой точки/гаража одной строкой ("Квартал 18/Палатка") вместо трёх
+     * отдельных полей -- типичная история для коммерческих абонентов (ларьки,
+     * гаражные кооперативы). Распознаёт этот паттерн, ТОЛЬКО если "база" уже
+     * совпадает с известной, хорошо представленной улицей/кварталом в этом городе
+     * (иначе рискуем разрезать настоящее составное имя квартала вроде "28/33").
+     * $cityCanonStreets -- карта normalizeStreet() => ['street' => каноническое написание, ...]
+     * для ОДНОГО города. Возвращает [улица, дом, доп.описание] либо null.
+     */
+    public static function splitEmbeddedBuilding(string $street, array $cityCanonStreets): ?array
+    {
+        if (!preg_match('/^(.+?)\s+(\d+[a-zA-Zа-яё1-ЯЁ]{0,3})\/(.+)$/u', $street, $m)) {
+            return null;
+        }
+        [, $base, $num, $rest] = $m;
+        $rest = trim($rest);
+        if ($rest === '' || preg_match('/^\d+[a-zA-Zа-яё1-ЯЁ]{0,3}$/u', $rest)) {
+            return null;
+        }
+        $baseNorm = self::normalizeStreet($base);
+        if ($baseNorm === '' || !isset($cityCanonStreets[$baseNorm])) {
+            return null;
+        }
+        return [$cityCanonStreets[$baseNorm]['street'], $num, $rest];
+    }
+
     /** Скоуп поиска по всем текстовым полям */
     /**
      * Умный поиск: "Малин 15 22" найдёт "ул. Малиновского д. 15 кв. 22"

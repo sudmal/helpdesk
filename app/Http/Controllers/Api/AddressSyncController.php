@@ -69,6 +69,24 @@ class AddressSyncController extends Controller
             ->mapWithKeys(fn($c) => [Address::normalizeCity($c) => $c])
             ->toArray();
 
+        // Аналогично для улиц -- биллинг иногда присылает составное "улица
+        // NN/описание" (ларёк/гараж) в поле street вместо отдельного дома
+        // (см. Address::splitEmbeddedBuilding). Берём только хорошо
+        // представленные улицы (>=30 записей) как эталон, чтобы не сверяться
+        // со случайным одиночным мусором.
+        $existingStreets = [];
+        foreach (Address::query()
+            ->select('city', 'street', DB::raw('COUNT(*) as cnt'))
+            ->whereNotNull('street')->where('street', '!=', '')
+            ->groupBy('city', 'street')->get() as $row) {
+            if ($row->cnt < 30) continue;
+            $norm = Address::normalizeStreet($row->street);
+            if ($norm === '') continue;
+            if (!isset($existingStreets[$row->city][$norm]) || $existingStreets[$row->city][$norm]['cnt'] < $row->cnt) {
+                $existingStreets[$row->city][$norm] = ['street' => $row->street, 'cnt' => $row->cnt];
+            }
+        }
+
         $created  = 0;
         $updated  = 0;
         $skipped  = 0;
@@ -76,7 +94,7 @@ class AddressSyncController extends Controller
         $errors   = [];
 
         DB::transaction(function () use (
-            $data, $source, $idField, $dataField, &$existingCities,
+            $data, $source, $idField, $dataField, &$existingCities, $existingStreets,
             &$created, &$updated, &$skipped, &$newCities, &$errors
         ) {
             foreach ($data['addresses'] as $index => $row) {
@@ -101,6 +119,18 @@ class AddressSyncController extends Controller
                     } else {
                         $existingCities[Address::normalizeCity($city)] = $city;
                         $newCities[$city] = true;
+                    }
+
+                    $streetSplit = Address::splitEmbeddedBuilding($street, $existingStreets[$city] ?? []);
+                    if ($streetSplit !== null) {
+                        [$splitStreet, $splitBuilding, $splitExtra] = $streetSplit;
+                        $parts = array_values(array_unique(array_filter(
+                            array_map('trim', [$splitExtra, $building, $apartment]),
+                            fn($v) => $v !== null && $v !== ''
+                        )));
+                        $street    = $splitStreet;
+                        $building  = $splitBuilding;
+                        $apartment = $parts ? implode(' ', $parts) : null;
                     }
 
                     $fillable = array_filter([
