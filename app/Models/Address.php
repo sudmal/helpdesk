@@ -86,18 +86,102 @@ class Address extends Model
         $s = preg_replace('/\s+/u', ' ', $s);
         $s = str_replace('ё', 'е', $s);
 
-        $prefixes = [
-            'г\.?', 'город',
-            'пос\.?', 'посел[оё]к',
-            'с\.?', 'село',
-            'пгт\.?',
-            'х\.?', 'хутор',
-            'ст-ца', 'станица',
-        ];
-        $pattern = '/^(' . implode('|', $prefixes) . ')\s+/u';
-        $s = preg_replace($pattern, '', $s ?? '');
+        // Сокращения с точкой ("г.", "о.", "с.") -- точка однозначно
+        // маркер сокращения, поэтому пробел после неё необязателен (бывает
+        // слитно: "о.Макеевка"). Полные слова без точки ("город", "село")
+        // требуют пробела всегда, иначе откусывают первую букву у городов,
+        // которые просто НАЧИНАЮТСЯ на ту же букву (напр. "Сердитое",
+        // "Горловка" -- без обязательного пробела первое "с"/"г" само по
+        // себе ошибочно считалось бы префиксом).
+        $dotted = ['г\.о\.', 'г\.', 'о\.', 'пос\.', 'с\.', 'пгт\.', 'х\.'];
+        $words  = ['городской округ', 'город', 'посел[оё]к', 'село',
+                   'хутор', 'ст-ца', 'станица'];
+        $dottedPattern = '/^(' . implode('|', $dotted) . ')\s*/u';
+        $wordPattern   = '/^(' . implode('|', $words) . ')\s+/u';
+        for ($i = 0; $i < 3; $i++) {
+            $before = $s;
+            $s = preg_replace($dottedPattern, '', $s ?? '');
+            $s = preg_replace($wordPattern, '', $s ?? '');
+            if ($s === $before) break;
+        }
 
         return trim($s ?? '');
+    }
+
+    /**
+     * Левенштейн, корректный для многобайтовых (кириллица) строк -- встроенный
+     * levenshtein() в PHP считает по байтам, а не по символам.
+     */
+    private static function levenshteinMb(string $a, string $b): int
+    {
+        $a = mb_str_split($a);
+        $b = mb_str_split($b);
+        $la = count($a);
+        $lb = count($b);
+        $d = range(0, $lb);
+        for ($i = 1; $i <= $la; $i++) {
+            $prev = $d[0];
+            $d[0] = $i;
+            for ($j = 1; $j <= $lb; $j++) {
+                $tmp  = $d[$j];
+                $cost = $a[$i - 1] === $b[$j - 1] ? 0 : 1;
+                $d[$j] = min($d[$j] + 1, $d[$j - 1] + 1, $prev + $cost);
+                $prev = $tmp;
+            }
+        }
+        return $d[$lb];
+    }
+
+    /**
+     * Находит среди уже известных городов ($existingCities: нормализованное имя
+     * => каноническое написание) тот же город, записанный с опечаткой --
+     * при синхронизации из биллинга нельзя требовать подтверждения
+     * администратора на каждую новую запись (авторитетный источник,
+     * структурированные данные, не вольный текст оператора), поэтому вместо точного
+     * совпадения normalizeCity() ищем:
+     *  1) точное совпадение после нормализации (как раньше);
+     *  2) опечатку -- короткая Левенштейн-дистанция относительно длины
+     *     строки (лишняя/пропущенная/переставленная буква);
+     *  3) сдвоенное написание -- известное название целиком входит в строку
+     *     отдельным словом (напр. "г.о. Макеевка г. Макеевка").
+     * Возвращает каноническое написание, либо null, если это действительно
+     * новый город.
+     */
+    public static function resolveCityName(string $city, array $existingCities): ?string
+    {
+        $norm = self::normalizeCity($city);
+        if ($norm === '') return null;
+
+        if (isset($existingCities[$norm])) {
+            return $existingCities[$norm];
+        }
+
+        if (mb_strlen($norm) >= 4) {
+            $bestKey  = null;
+            $bestDist = null;
+            foreach (array_keys($existingCities) as $key) {
+                if ($key === '' || mb_strlen($key) < 4) continue;
+                if (abs(mb_strlen($key) - mb_strlen($norm)) > 3) continue;
+                $dist = self::levenshteinMb($key, $norm);
+                $threshold = max(1, (int) floor(min(mb_strlen($key), mb_strlen($norm)) * 0.2));
+                if ($dist <= $threshold && ($bestDist === null || $dist < $bestDist)) {
+                    $bestKey  = $key;
+                    $bestDist = $dist;
+                }
+            }
+            if ($bestKey !== null) {
+                return $existingCities[$bestKey];
+            }
+
+            foreach ($existingCities as $key => $canonical) {
+                if ($key === '' || mb_strlen($key) < 4) continue;
+                if (preg_match('/(?:^|\s)' . preg_quote($key, '/') . '(?:\s|$)/u', $norm)) {
+                    return $canonical;
+                }
+            }
+        }
+
+        return null;
     }
 
     /** Скоуп поиска по всем текстовым полям */

@@ -95,11 +95,11 @@ class AddressSyncController extends Controller
                         continue;
                     }
 
-                    $cityNorm = Address::normalizeCity($city);
-                    if (isset($existingCities[$cityNorm])) {
-                        $city = $existingCities[$cityNorm];
+                    $resolvedCity = Address::resolveCityName($city, $existingCities);
+                    if ($resolvedCity !== null) {
+                        $city = $resolvedCity;
                     } else {
-                        $existingCities[$cityNorm] = $city;
+                        $existingCities[Address::normalizeCity($city)] = $city;
                         $newCities[$city] = true;
                     }
 
