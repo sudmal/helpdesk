@@ -147,7 +147,7 @@ class CallLogController extends Controller
             request()->user()->canAccessCallRecordings()
             || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
             403,
-            "Прослушивание записей разговоров доступно ролям ТП/Абонентского отдела/администратора либо из доверенной сети. Ни того, ни другого условия нет -- обратитесь к администратору."
+            "Запись доступна отделам ТП/АО/администратору либо из доверенной сети."
         );
         abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
 
@@ -162,7 +162,7 @@ class CallLogController extends Controller
             request()->user()->canAccessCallRecordings()
             || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip()),
             403,
-            "Прослушивание записей разговоров доступно ролям ТП/Абонентского отдела/администратора либо из доверенной сети. Ни того, ни другого условия нет -- обратитесь к администратору."
+            "Запись доступна отделам ТП/АО/администратору либо из доверенной сети."
         );
         abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
 

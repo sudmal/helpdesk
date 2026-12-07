@@ -557,7 +557,7 @@ class ActController extends Controller
     public function bulkArchivePreview(Request $request)
     {
         abort_unless(auth()->user()->isSuperAdmin(), 403);
-        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Это действие разрешено только из доверенной сети. Текущий IP-адрес не входит в список доверенных -- обратитесь к администратору (Настройки → Общие → Доверенные IP / сети).");
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Доступно только из доверенной сети -- ваш IP не в списке доверенных.");
         $data = $request->validate(['from' => 'required|date', 'to' => 'required|date|after_or_equal:from']);
 
         [$ready, $blocked] = $this->bulkArchiveScope($data['from'], $data['to']);
@@ -575,7 +575,7 @@ class ActController extends Controller
     public function bulkArchive(Request $request): RedirectResponse
     {
         abort_unless(auth()->user()->isSuperAdmin(), 403);
-        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Это действие разрешено только из доверенной сети. Текущий IP-адрес не входит в список доверенных -- обратитесь к администратору (Настройки → Общие → Доверенные IP / сети).");
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Доступно только из доверенной сети -- ваш IP не в списке доверенных.");
         $data = $request->validate(['from' => 'required|date', 'to' => 'required|date|after_or_equal:from']);
         $user = auth()->user();
 

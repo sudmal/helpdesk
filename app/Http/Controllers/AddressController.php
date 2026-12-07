@@ -631,7 +631,7 @@ class AddressController extends Controller
     public function destroy(Request $request, Address $address)
     {
         abort_unless($request->user()?->isAdmin(), 403, 'Удаление адресов доступно только администратору.');
-        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Это действие разрешено только из доверенной сети. Текущий IP-адрес не входит в список доверенных -- обратитесь к администратору (Настройки → Общие → Доверенные IP / сети).");
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Доступно только из доверенной сети -- ваш IP не в списке доверенных.");
 
         // FK tickets.address_id -- nullOnDelete(): без этой проверки заявки
         // на этот адрес молча остаются с address_id=NULL ("Адрес не указан"),
@@ -666,7 +666,7 @@ class AddressController extends Controller
     private function ensureCanDeleteHierarchy(Request $request): void
     {
         abort_unless($request->user()?->isAdmin(), 403, 'Удаление адресов доступно только администратору.');
-        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Это действие разрешено только из доверенной сети. Текущий IP-адрес не входит в список доверенных -- обратитесь к администратору (Настройки → Общие → Доверенные IP / сети).");
+        abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Доступно только из доверенной сети -- ваш IP не в списке доверенных.");
     }
 
     public function destroyCity(Request $request): \Illuminate\Http\JsonResponse

@@ -35,7 +35,7 @@ class AppServiceProvider extends AuthServiceProvider
             }
             if (!app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip())) {
                 return \Illuminate\Auth\Access\Response::deny(
-                    'Настройки доступны только из доверенной сети. Текущий IP-адрес не входит в список доверенных -- обратитесь к администратору, чтобы добавить его.'
+                    'Настройки доступны только из доверенной сети -- ваш IP не в списке доверенных.'
                 );
             }
             return true;
