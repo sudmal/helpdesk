@@ -133,6 +133,8 @@ class AddressSyncController extends Controller
                         $apartment = $parts ? implode(' ', $parts) : null;
                     }
 
+                    $building = Address::resolveBuildingName($city, $street, $building);
+
                     $fillable = array_filter([
                         'subscriber_name' => trim((string) ($row['subscriber_name'] ?? '')) ?: null,
                         'phone'           => trim((string) ($row['phone'] ?? '')) ?: null,

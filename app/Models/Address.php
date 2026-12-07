@@ -211,6 +211,36 @@ class Address extends Model
         return [$cityCanonStreets[$baseNorm]['street'], $num, $rest];
     }
 
+    /**
+     * Тот же дом иногда заведён в биллинге двумя разными обозначениями литера
+     * ("4, лит. 6" и "4/6" -- одно и то же здание). Запрос делается только при
+     * срабатывании паттерна (редко), скоп всегда одна улица -- дешёво.
+     * Возвращает уже известное каноническое написание, если нашлось, иначе -- входную строку как есть.
+     */
+    public static function resolveBuildingName(string $city, string $street, string $building): string
+    {
+        $b = trim($building);
+        if (!preg_match('/^(\d+)\s*,?\s*лит\.?\s*([a-zA-Zа-яё1-ЯЁ 0-9]+)$/ui', $b, $m)) {
+            return $b;
+        }
+        $num = $m[1];
+        $suf = mb_strtolower(trim($m[2]));
+        $candidates = [
+            mb_strtolower("{$num}/{$suf}"),
+            mb_strtolower("{$num}{$suf}"),
+            mb_strtolower("{$num}-{$suf}"),
+        ];
+
+        $existing = self::where('city', $city)->where('street', $street)
+            ->distinct()->pluck('building');
+        foreach ($existing as $e) {
+            if (in_array(mb_strtolower(trim((string) $e)), $candidates, true)) {
+                return $e;
+            }
+        }
+        return $b;
+    }
+
     /** Скоуп поиска по всем текстовым полям */
     /**
      * Умный поиск: "Малин 15 22" найдёт "ул. Малиновского д. 15 кв. 22"
