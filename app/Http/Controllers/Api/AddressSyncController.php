@@ -87,6 +87,27 @@ class AddressSyncController extends Controller
             }
         }
 
+        // Карта город+улица -> преобладающая территория -- биллинг не знает
+        // про территории ХелпДеска вообще, поэтому у новых/досинхронизированных
+        // адресов territory_id иначе так и остаётся NULL навсегда (адрес
+        // "невидим" для операторов, у которых доступ скопирован по
+        // территориям -- заявки по такому адресу не попадают им в
+        // календарь/список, см. разбор обрыва на ул. Минская 27, 2026-12-08).
+        // Берём самую частую территорию для этой улицы как разумный дефолт;
+        // ручная правка через "Сменить территорию дома" всегда может
+        // переопределить -- здесь только подстраховка для новых записей.
+        $existingTerritories = [];
+        foreach (Address::query()
+            ->select('city', 'street', 'territory_id', DB::raw('COUNT(*) as cnt'))
+            ->whereNotNull('territory_id')
+            ->groupBy('city', 'street', 'territory_id')->get() as $row) {
+            $norm = Address::normalizeStreet($row->street);
+            if ($norm === '') continue;
+            if (!isset($existingTerritories[$row->city][$norm]) || $existingTerritories[$row->city][$norm]['cnt'] < $row->cnt) {
+                $existingTerritories[$row->city][$norm] = ['territory_id' => $row->territory_id, 'cnt' => $row->cnt];
+            }
+        }
+
         $created  = 0;
         $updated  = 0;
         $skipped  = 0;
@@ -94,7 +115,7 @@ class AddressSyncController extends Controller
         $errors   = [];
 
         DB::transaction(function () use (
-            $data, $source, $idField, $dataField, &$existingCities, $existingStreets,
+            $data, $source, $idField, $dataField, &$existingCities, $existingStreets, $existingTerritories,
             &$created, &$updated, &$skipped, &$newCities, &$errors
         ) {
             foreach ($data['addresses'] as $index => $row) {
@@ -163,6 +184,8 @@ class AddressSyncController extends Controller
                         }
                     }
 
+                    $territoryId = $existingTerritories[$city][Address::normalizeStreet($street)]['territory_id'] ?? null;
+
                     if ($address) {
                         $changed = false;
                         foreach ($fillable as $field => $value) {
@@ -170,6 +193,10 @@ class AddressSyncController extends Controller
                                 $address->$field = $value;
                                 $changed = true;
                             }
+                        }
+                        if (blank($address->territory_id) && $territoryId !== null) {
+                            $address->territory_id = $territoryId;
+                            $changed = true;
                         }
                         if ($address->$idField !== $externalId) {
                             $address->$idField = $externalId;
@@ -184,12 +211,13 @@ class AddressSyncController extends Controller
                     }
 
                     $newData = array_merge($fillable, [
-                        'city'      => $city,
-                        'street'    => $street,
-                        'building'  => $building,
-                        'apartment' => $apartment,
-                        $idField    => $externalId,
-                        $dataField  => $row['raw'] ?? $row,
+                        'city'        => $city,
+                        'street'      => $street,
+                        'building'    => $building,
+                        'apartment'   => $apartment,
+                        'territory_id' => $territoryId,
+                        $idField      => $externalId,
+                        $dataField    => $row['raw'] ?? $row,
                     ]);
                     if (array_key_exists('is_private', $row) && $row['is_private'] !== null) {
                         $newData['is_private'] = (bool) $row['is_private'];
