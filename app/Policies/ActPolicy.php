@@ -168,6 +168,32 @@ class ActPolicy
     }
 
     /**
+     * Отметка "бесплатно для абонента" (2026-12-09) — шире, чем editMaterials:
+     * состав материалов правит только бригадир/admin (несут ответственность
+     * за материальный учёт), а вот финансовое решение "берём ли с абонента
+     * деньги" владелец бизнеса разрешил принимать всей цепочке согласования
+     * (head_support/ПЭО/Логистика/Абонотдел), кроме операторов ТП и рядовых
+     * монтажников (technician) — они не участвуют в согласовании актов и не
+     * несут ответственности за эту сумму.
+     */
+    public function editFree(User $user, Act $act): bool
+    {
+        if (in_array($act->status, ['completed', 'cancelled'], true)) return false;
+
+        if ($user->isAdmin() || $user->isHeadSupport()
+            || $user->isPeo() || $user->isLogistics() || $user->isSubscriberDept()) {
+            return true;
+        }
+
+        if ($user->isForeman()) {
+            if ($act->created_by === $user->id) return true;
+            return $this->scopeMatch($user, $act);
+        }
+
+        return false;
+    }
+
+    /**
      * Отмена акта (2026-10-29) — абонент отказался от оплаты/услуг уже после
      * выполнения работ. Терминальное состояние, как и complete(), поэтому
      * недоступно из completed/cancelled. admin/head_support/operator — тот же

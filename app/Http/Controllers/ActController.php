@@ -242,6 +242,7 @@ class ActController extends Controller
                 'processSubscriberDept' => $user->can('processSubscriberDept', $act),
                 'complete'              => $user->can('complete', $act),
                 'editMaterials'    => $user->can('editMaterials', $act),
+                'editFree'         => $user->can('editFree', $act),
                 'acknowledge'      => $user->can('acknowledge', $act),
                 'cancel'           => $user->can('cancel', $act),
             ],
@@ -476,7 +477,7 @@ class ActController extends Controller
      */
     public function updateFree(Request $request, Act $act): RedirectResponse
     {
-        $this->authorize('editMaterials', $act);
+        $this->authorize('editFree', $act);
         $request->validate(['free_for_subscriber' => 'required|boolean']);
 
         $this->actService->setFreeForSubscriber($act, auth()->user(), (bool) $request->boolean('free_for_subscriber'));

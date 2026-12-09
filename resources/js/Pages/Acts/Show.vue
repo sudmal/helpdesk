@@ -179,14 +179,14 @@
       </div>
 
       <!-- Бесплатно для абонента -- независимая от акции ручная отметка -->
-      <div v-if="act.free_for_subscriber || can.editMaterials"
+      <div v-if="act.free_for_subscriber || can.editFree"
            class="bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between flex-wrap gap-2">
         <div class="text-sm text-sky-800">
           <template v-if="act.free_for_subscriber">🆓 Бесплатно для абонента</template>
           <template v-else>Бесплатно для абонента: нет</template>
           <span v-if="act.free_for_subscriber" class="text-sky-600/70"> (материалы по факту — {{ totalMaterials }} ₽, идут в списание Логистике как есть)</span>
         </div>
-        <label v-if="can.editMaterials" class="flex items-center gap-1.5 text-sm text-sky-800 cursor-pointer">
+        <label v-if="can.editFree" class="flex items-center gap-1.5 text-sm text-sky-800 cursor-pointer">
           <input type="checkbox" :checked="act.free_for_subscriber" @change="toggleFreeForSubscriber" />
           Отметить бесплатным
         </label>
