@@ -277,8 +277,10 @@ class ActController extends Controller
         // Акция (только у актов заявок на подключение) — абонент по факту платит
         // фиксированную акционную цену, а не сумму материалов; сама сумма
         // материалов остаётся в печатной форме отдельной строкой для сверки —
-        // см. память project-acts-feature, "Акции по подключениям".
-        $amountDue = $act->promotion_price ?? $materialsTotal;
+        // см. память project-acts-feature, "Акции по подключениям". Ручная
+        // отметка "бесплатно для абонента" главнее акции — обнуляет К ОПЛАТЕ
+        // целиком (2026-12-09).
+        $amountDue = $act->free_for_subscriber ? 0.0 : ($act->promotion_price ?? $materialsTotal);
 
         // Только дата, без ФИО обработавшего — печатная форма это физический
         // документ под ручную подпись/штамп отдела, печатать туда имя из
@@ -296,6 +298,7 @@ class ActController extends Controller
             'materialsTotal'     => $materialsTotal,
             'amountDue'          => $amountDue,
             'promotionName'      => $act->promotion_name,
+            'freeForSubscriber'  => $act->free_for_subscriber,
             'markForeman'        => $mark($act->foreman_reviewed_at),
             'markPeo'            => $act->type === 'regular' ? $mark($act->peo_processed_at) : 'не требуется',
             'markLogistics'      => $mark($act->logistics_processed_at),
@@ -465,6 +468,20 @@ class ActController extends Controller
         $this->actService->updatePromotion($act, auth()->user(), $promotionId !== null ? (int) $promotionId : null);
 
         return back()->with('success', $promotionId !== null ? 'Акция применена к акту' : 'Акция снята с акта');
+    }
+
+    /**
+     * Ручная отметка "бесплатно для абонента" — независимо от акций, та же
+     * авторизация, что и у правки материалов/акции (editMaterials).
+     */
+    public function updateFree(Request $request, Act $act): RedirectResponse
+    {
+        $this->authorize('editMaterials', $act);
+        $request->validate(['free_for_subscriber' => 'required|boolean']);
+
+        $this->actService->setFreeForSubscriber($act, auth()->user(), (bool) $request->boolean('free_for_subscriber'));
+
+        return back()->with('success', $request->boolean('free_for_subscriber') ? 'Акт отмечен бесплатным для абонента' : 'Отметка "бесплатно" снята');
     }
 
     /** Монтажник подтверждает, что увидел правки бригадира в составе акта */

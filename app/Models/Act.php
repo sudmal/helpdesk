@@ -84,6 +84,7 @@ class Act extends Model
         'subscriber_dept_completed_by', 'subscriber_dept_completed_at',
         'materials_changed_at', 'materials_corrected_at',
         'promotion_id', 'promotion_name', 'promotion_price',
+        'free_for_subscriber', 'free_for_subscriber_by', 'free_for_subscriber_at',
         'cancelled_by', 'cancelled_at', 'cancel_comment',
     ];
 
@@ -96,6 +97,8 @@ class Act extends Model
         'materials_changed_at'         => 'datetime',
         'materials_corrected_at'       => 'datetime',
         'promotion_price'              => 'float',
+        'free_for_subscriber'          => 'boolean',
+        'free_for_subscriber_at'       => 'datetime',
         'cancelled_at'                 => 'datetime',
     ];
 
@@ -105,6 +108,7 @@ class Act extends Model
     public function materials(): HasMany  { return $this->hasMany(ActMaterial::class); }
     public function history(): HasMany    { return $this->hasMany(ActHistory::class)->latest(); }
     public function canceller(): BelongsTo { return $this->belongsTo(User::class, 'cancelled_by'); }
+    public function freeForSubscriberSetter(): BelongsTo { return $this->belongsTo(User::class, 'free_for_subscriber_by'); }
     public function creator(): BelongsTo  { return $this->belongsTo(User::class, 'created_by'); }
     public function foremanReviewer(): BelongsTo         { return $this->belongsTo(User::class, 'foreman_reviewed_by'); }
     public function peoProcessor(): BelongsTo            { return $this->belongsTo(User::class, 'peo_processed_by'); }

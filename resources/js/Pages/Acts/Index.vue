@@ -426,6 +426,9 @@ function materialsTotal(act) {
 // поэтому она дописывается в скобках как дополнительная информация.
 function amountLabel(act) {
   const total = materialsTotal(act)
+  if (act.free_for_subscriber) {
+    return `${total} ₽ (бесплатно для абонента)`
+  }
   if (act.promotion_price != null) {
     return `${total} ₽ (акция: ${Number(act.promotion_price).toFixed(2)} ₽)`
   }

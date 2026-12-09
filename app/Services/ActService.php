@@ -115,6 +115,29 @@ class ActService
         return $act;
     }
 
+    /**
+     * Ручная отметка "бесплатно для абонента" — независима от акций
+     * (Promotion рассчитана на фиксированную цену по каталогу, здесь же
+     * просто обнуляется К ОПЛАТЕ целиком, например когда переделка по вине
+     * компании/гарантийный случай). Доступна той же роли, что и правка
+     * материалов/акции (editMaterials — бригадир своей бригады или admin).
+     */
+    public function setFreeForSubscriber(Act $act, User $user, bool $free): Act
+    {
+        $old = $act->free_for_subscriber ? 'да' : 'нет';
+
+        $act->free_for_subscriber    = $free;
+        $act->free_for_subscriber_by = $free ? $user->id : null;
+        $act->free_for_subscriber_at = $free ? now() : null;
+        $act->save();
+
+        $this->flagMaterialsChanged($act, $user->id);
+        $this->flagMaterialsCorrected($act);
+        $this->logHistory($act, $user->id, 'free_for_subscriber_changed', 'free_for_subscriber', $old, $free ? 'да' : 'нет');
+
+        return $act;
+    }
+
     public function acknowledge(Act $act, User $user): Act
     {
         $act->history()->whereNull('acknowledged_at')->update(['acknowledged_at' => now()]);

@@ -74,7 +74,11 @@
     </tbody>
 </table>
 
-@if ($promotionName)
+@if ($freeForSubscriber)
+<div class="total" style="font-weight:normal;">Стоимость материалов (справочно): {{ number_format($materialsTotal, 2, ',', ' ') }} руб.</div>
+<div class="note">Работы выполнены бесплатно для абонента.</div>
+<div class="total">К оплате: 0,00 руб.</div>
+@elseif ($promotionName)
 <div class="total" style="font-weight:normal;">Стоимость материалов (справочно): {{ number_format($materialsTotal, 2, ',', ' ') }} руб.</div>
 <div class="note">По акции «{{ $promotionName }}» с Вашего личного счёта будет списана фиксированная сумма ниже, в течение трёх суток!</div>
 <div class="total">К оплате: {{ number_format($amountDue, 2, ',', ' ') }} руб.</div>
