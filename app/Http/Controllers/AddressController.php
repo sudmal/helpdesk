@@ -275,29 +275,46 @@ class AddressController extends Controller
 
         // Пробелы донаполняем данными переносимой записи, только если у
         // двойника это поле пустое -- значения двойника имеют приоритет.
-        $fillableGaps = ['subscriber_name', 'phone', 'contract_no', 'lanbilling_id',
-                          'lanbilling_data', 'notes', 'lat', 'lng', 'is_private', 'entrance', 'floor'];
+        $fillableGaps = ['subscriber_name', 'phone', 'contract_no', 'notes', 'lat', 'lng',
+                          'is_private', 'entrance', 'floor'];
+        $billingFields = ['lanbilling_id' => 'lanbilling_data', 'felix_id' => 'felix_data'];
 
-        foreach (Address::where($scope)->where($column, $from)->get() as $row) {
-            $twinQuery = Address::where($scope)->where($column, $to);
+        foreach (Address::where($scope)->where($column, $from)->lockForUpdate()->get() as $row) {
+            $twinQuery = Address::where($scope)->where($column, $to)->where($column, '<>', $from);
             foreach ($matchColumns as $mc) {
                 $twinQuery->when($row->$mc === null,
                     fn($q) => $q->whereNull($mc),
                     fn($q) => $q->where($mc, $row->$mc));
             }
-            $twin = $twinQuery->first();
+            $twin = $twinQuery->lockForUpdate()->first();
 
             if ($twin) {
                 $fill = [];
                 foreach ($fillableGaps as $f) {
                     if (blank($twin->$f) && !blank($row->$f)) $fill[$f] = $row->$f;
                 }
-                if ($fill) $twin->update($fill);
+                foreach ($billingFields as $idField => $dataField) {
+                    if (filled($row->$idField) && filled($twin->$idField) && $row->$idField !== $twin->$idField) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'address' => 'Слияние отменено: адреса связаны с разными записями одного биллинга.',
+                        ]);
+                    }
 
-                \App\Models\Ticket::where('address_id', $row->id)->update(['address_id' => $twin->id]);
+                    if (filled($row->$idField) && blank($twin->$idField)) {
+                        $fill[$idField] = $row->$idField;
+                        $fill[$dataField] = $row->$dataField;
+                    } elseif (blank($twin->$dataField) && filled($row->$dataField)
+                        && (blank($twin->$idField) || $row->$idField === $twin->$idField)) {
+                        $fill[$dataField] = $row->$dataField;
+                    }
+                }
+
+                \App\Models\Ticket::withTrashed()->where('address_id', $row->id)->update(['address_id' => $twin->id]);
                 DB::table('calls')->where('address_id', $row->id)->update(['address_id' => $twin->id]);
 
+                // Освобождаем уникальные внешние ID перед их переносом в целевую запись.
                 $row->delete();
+                if ($fill) $twin->update($fill);
                 $merged++;
             } else {
                 $row->update([$column => $to]);

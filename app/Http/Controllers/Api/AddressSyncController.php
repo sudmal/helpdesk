@@ -174,17 +174,43 @@ class AddressSyncController extends Controller
                     if (!$address) {
                         $streetNorm = Address::normalizeStreet($street);
                         $aptNorm    = mb_strtolower(trim((string) $apartment));
-                        $address = Address::where('city', $city)
+                        $matches = Address::where('city', $city)
                             ->where('building', $building)
                             ->get(['id', 'street', 'apartment'])
-                            ->first(fn($a) => Address::normalizeStreet($a->street) === $streetNorm
+                            ->filter(fn($a) => Address::normalizeStreet($a->street) === $streetNorm
                                 && mb_strtolower(trim((string) $a->apartment)) === $aptNorm);
-                        if ($address) {
-                            $address = Address::find($address->id);
+                        if ($matches->count() > 1) {
+                            $skipped++;
+                            $errors[] = "external_id={$externalId}: найдено несколько совпадающих адресов";
+                            continue;
+                        }
+
+                        if ($match = $matches->first()) {
+                            $address = Address::whereKey($match->id)->lockForUpdate()->first();
+                            if ($address && filled($address->$idField) && $address->$idField !== $externalId) {
+                                $skipped++;
+                                $errors[] = "external_id={$externalId}: адрес уже связан с другой записью этого биллинга";
+                                continue;
+                            }
                         }
                     }
 
-                    $territoryId = $existingTerritories[$city][Address::normalizeStreet($street)]['territory_id'] ?? null;
+                    $territoryId = null;
+                    if (!$address || blank($address->territory_id)) {
+                        $streetNorm = Address::normalizeStreet($street);
+                        $buildingTerritories = Address::where('city', $city)
+                            ->where('building', $building)
+                            ->whereNotNull('territory_id')
+                            ->get(['street', 'territory_id'])
+                            ->filter(fn($candidate) => Address::normalizeStreet($candidate->street) === $streetNorm)
+                            ->pluck('territory_id')
+                            ->unique();
+
+                        // У дома может быть другая территория, чем у большинства адресов улицы.
+                        $territoryId = $buildingTerritories->count() === 1
+                            ? $buildingTerritories->first()
+                            : ($existingTerritories[$city][$streetNorm]['territory_id'] ?? null);
+                    }
 
                     if ($address) {
                         $changed = false;
