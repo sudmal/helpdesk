@@ -10,19 +10,19 @@ use Illuminate\Support\Facades\DB;
 class ReportsController extends Controller
 {
     /**
-     * Раздел Отчёты: общие вкладки — только manage-settings (админ/начальник ТП),
+     * Раздел Отчёты: общие вкладки — только view-general-reports (админ/начальник ТП),
      * вкладка "Работы/Материалы" (бывшие отчёты во вкладке Акты) — ещё и reports.view
      * (ПЭО/Логистика/Абонотдел). Deep-link: ?tab=materials&sub=works|consumption|revenue|monthly.
      */
     public function index(Request $request)
     {
         $user      = $request->user();
-        $canManage = $user->can('manage-settings');
-        abort_unless($canManage || $user->hasPermission('reports.view'), 403);
+        $canViewGeneralReports = $user->can('view-general-reports');
+        abort_unless($canViewGeneralReports || $user->hasPermission('reports.view'), 403);
 
         return Inertia::render('Reports/Index', [
             'territories'       => DB::table('territories')->orderBy('name')->get(['id', 'name']),
-            'canManageSettings' => $canManage,
+            'canManageSettings' => $canViewGeneralReports,
             'initialTab'        => (string) $request->query('tab', ''),
             'initialSub'        => (string) $request->query('sub', 'works'),
         ]);
@@ -50,15 +50,15 @@ class ReportsController extends Controller
 
     /**
      * Перенесено во вкладку "Отчёты" раздела Акты (2026-07-15) — доступ шире,
-     * чем у общих Отчётов (manage-settings): ПЭО/Логистика/Абонотдел видят по
+     * чем у общих Отчётов (view-general-reports): ПЭО/Логистика/Абонотдел видят по
      * своему reports.view, без него сюда не попадают. Роут остался прежним
-     * (reports.material-dynamics), middleware can:manage-settings снят с него
+     * (reports.material-dynamics), middleware can:view-general-reports снят с него
      * в пользу этой явной проверки.
      */
     public function materialDynamicsData(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->isAdmin() || $user->isHeadSupport() || $user->hasPermission('reports.view'), 403);
+        abort_unless($user->can('view-general-reports') || $user->hasPermission('reports.view'), 403);
 
         [$from, $to] = $this->parseRange($request);
         return response()->json($this->materialDynamics($from, $to));
@@ -80,7 +80,7 @@ class ReportsController extends Controller
     public function worksDoneData(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->can('manage-settings') || $user->hasPermission('reports.view'), 403);
+        abort_unless($user->can('view-general-reports') || $user->hasPermission('reports.view'), 403);
 
         [$from, $to] = $this->parseRange($request);
         $serviceType = $request->filled('service_type') ? (int) $request->service_type : null;
@@ -230,7 +230,7 @@ class ReportsController extends Controller
     public function worksDoneDetailData(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->can('manage-settings') || $user->hasPermission('reports.view'), 403);
+        abort_unless($user->can('view-general-reports') || $user->hasPermission('reports.view'), 403);
 
         $data = $request->validate([
             'type_id'      => 'nullable|string',   // "1" или "3,8" — как в самой таблице отчёта
@@ -840,7 +840,7 @@ class ReportsController extends Controller
     public function connectionRequestsData(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->can('manage-settings') || $user->hasPermission('reports.view'), 403);
+        abort_unless($user->can('view-general-reports') || $user->hasPermission('reports.view'), 403);
 
         [$from, $to] = $this->parseRange($request);
 
@@ -912,7 +912,7 @@ class ReportsController extends Controller
     public function referralSourceData(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->can('manage-settings') || $user->hasPermission('reports.view'), 403);
+        abort_unless($user->can('view-general-reports') || $user->hasPermission('reports.view'), 403);
 
         [$from, $to] = $this->parseRange($request);
 

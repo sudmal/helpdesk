@@ -25,6 +25,8 @@ class AppServiceProvider extends AuthServiceProvider
         // Регистрируем Observer
         Ticket::observe(TicketObserver::class);
 
+        Gate::define('view-general-reports', fn ($user) => $user->canManageSettings());
+
         // Gate для проверки настроек -- роль + обязательно доверенная сеть
         // (тот же редактируемый белый список, что и для логина, см.
         // LoginThrottleService), чтобы адм. действия нельзя было выполнить
