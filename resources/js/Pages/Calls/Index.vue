@@ -198,7 +198,7 @@
                 </td>
                 <td class="px-2 py-0.5 text-right tabular-nums text-xs"
                     :class="(c.ivr_balance ?? 0) < 0 ? 'text-red-600' : 'text-gray-600'">
-                  <span v-if="c.ivr_balance !== null && c.ivr_balance !== undefined">{{ c.ivr_balance }} ₽</span>
+                  <span v-if="c.ivr_balance !== null && c.ivr_balance !== undefined">{{ c.ivr_balance }}&nbsp;₽</span>
                   <span v-else class="text-gray-300">—</span>
                 </td>
                 <td class="px-2 py-0.5 tabular-nums text-gray-500">
