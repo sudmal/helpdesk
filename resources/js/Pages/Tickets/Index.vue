@@ -111,13 +111,13 @@
     <!-- Пагинация + счётчик сверху -->
     <div class="flex items-center justify-between mb-1 px-1">
       <span class="text-xs text-gray-400">Всего: {{ tickets?.total ?? 0 }}</span>
-      <div v-if="tickets?.last_page ?? 1 > 1" class="flex gap-1">
-        <button v-if="tickets?.current_page ?? 1 > 1"
-                @click="goPage(tickets?.current_page ?? 1 - 1)"
+      <div v-if="lastPage > 1" class="flex gap-1">
+        <button v-if="currentPage > 1"
+                @click="goPage(currentPage - 1)"
                 class="px-2 py-0.5 border border-gray-200 rounded text-xs hover:bg-gray-50">‹</button>
-        <span class="text-xs text-gray-400 px-1">{{ tickets?.current_page ?? 1 }} / {{ tickets?.last_page ?? 1 }}</span>
-        <button v-if="tickets?.current_page ?? 1 < tickets?.last_page ?? 1"
-                @click="goPage(tickets?.current_page ?? 1 + 1)"
+        <span class="text-xs text-gray-400 px-1">{{ currentPage }} / {{ lastPage }}</span>
+        <button v-if="currentPage < lastPage"
+                @click="goPage(currentPage + 1)"
                 class="px-2 py-0.5 border border-gray-200 rounded text-xs hover:bg-gray-50">›</button>
       </div>
     </div>
@@ -283,21 +283,21 @@
 
       <!-- Пагинация -->
       <div class="px-3 py-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
-        <span>Стр. {{ tickets?.current_page ?? 1 }} из {{ tickets?.last_page ?? 1 }} ({{ tickets?.total ?? 0 }})</span>
+        <span>Стр. {{ currentPage }} из {{ lastPage }} ({{ tickets?.total ?? 0 }})</span>
         <div class="flex gap-1">
-          <button v-if="tickets?.current_page ?? 1 > 1"
-                  @click="goPage(tickets?.current_page ?? 1 - 1)"
+          <button v-if="currentPage > 1"
+                  @click="goPage(currentPage - 1)"
                   class="px-2 py-0.5 border border-gray-200 rounded hover:bg-gray-50">‹</button>
           <template v-for="p in pageRange" :key="p">
             <span v-if="p === '...'" class="px-1.5 py-0.5 text-gray-300">…</span>
             <button v-else @click="goPage(p)"
                     :class="['px-2 py-0.5 border rounded',
-                             p === tickets?.current_page ?? 1
+                             p === currentPage
                                ? 'bg-blue-600 text-white border-blue-600'
                                : 'border-gray-200 hover:bg-gray-50']">{{ p }}</button>
           </template>
-          <button v-if="tickets?.current_page ?? 1 < tickets?.last_page ?? 1"
-                  @click="goPage(tickets?.current_page ?? 1 + 1)"
+          <button v-if="currentPage < lastPage"
+                  @click="goPage(currentPage + 1)"
                   class="px-2 py-0.5 border border-gray-200 rounded hover:bg-gray-50">›</button>
         </div>
       </div>
@@ -524,9 +524,12 @@ function goPage(page) {
   router.get(route('tickets.index'), params, { preserveState: true, replace: true })
 }
 
+const currentPage = computed(() => props.tickets?.current_page ?? 1)
+const lastPage = computed(() => props.tickets?.last_page ?? 1)
+
 const pageRange = computed(() => {
-  const cur  = props.tickets?.current_page ?? 1
-  const last = props.tickets?.last_page    ?? 1
+  const cur = currentPage.value
+  const last = lastPage.value
   if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1)
   const pages = new Set([1, last, cur, cur-1, cur+1].filter(p => p >= 1 && p <= last))
   const sorted = [...pages].sort((a, b) => a - b)
