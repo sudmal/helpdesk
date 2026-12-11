@@ -132,7 +132,7 @@
                 <input type="checkbox" :checked="selectAll" @change="toggleSelectAll" class="rounded border-gray-300 cursor-pointer" />
               </th>
               <th class="w-5 px-1 py-0.5"></th>
-              <th class="text-left px-2 py-0.5 w-36 cursor-pointer hover:text-gray-800 select-none"
+              <th class="text-left px-2 py-0.5 w-28 cursor-pointer hover:text-gray-800 select-none"
                   @click="sortBy('created_at')">
                 Добавлена <span class="text-gray-400">{{ sortIcon('created_at') }}</span>
               </th>
@@ -140,7 +140,7 @@
                   @click="sortBy('number')">
                 № <span class="text-gray-400">{{ sortIcon('number') }}</span>
               </th>
-              <th class="text-left px-2 py-0.5 hidden sm:table-cell w-20">Автор</th>
+              <th class="text-left px-2 py-0.5 hidden sm:table-cell w-36 lg:w-44">Автор</th>
               <th class="text-left px-2 py-0.5">Адрес / Описание</th>
               <th class="text-left px-2 py-0.5 hidden md:table-cell w-28">Тип</th>
               <th class="text-left px-2 py-0.5 hidden lg:table-cell w-36">Бригада</th>
@@ -186,7 +186,7 @@
               </td>
 
               <!-- Автор -->
-              <td class="px-2 py-px hidden sm:table-cell text-xs text-gray-500 truncate" :title="t.creator?.department?.name">
+              <td class="px-2 py-px hidden sm:table-cell text-xs text-gray-500 [overflow-wrap:anywhere]" :title="t.creator?.department?.name">
                 <span v-if="t.creator?.department" class="inline-block px-1 py-0 rounded text-[10px] font-semibold mr-1 align-middle"
                       :style="deptBadgeStyle(t.creator.department.color)">{{ t.creator.department.short_name }}</span>
                 {{ t.creator?.login ?? '—' }}
