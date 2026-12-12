@@ -330,7 +330,7 @@
 | Метод и путь | Контроллер → метод |
 |---|---|
 | `POST /telegram/webhook` | `TelegramController@webhook` — публичный, без проверки подписи запроса |
-| `GET /telegram/set-webhook` | `setWebhook` — auth, разово прописывает вебхук в Telegram API |
+| `POST /telegram/set-webhook` | Регистрация вебхука с секретным заголовком. Требуется право `manage-settings`. |
 
 ### Прочее
 

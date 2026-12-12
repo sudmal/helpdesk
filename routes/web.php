@@ -352,8 +352,8 @@ Route::middleware(['auth', 'active'])->prefix('pbx/shift-definitions')->name('pb
 // Telegram Bot
 Route::post('/telegram/webhook', [App\Http\Controllers\TelegramController::class, 'webhook'])
     ->name('telegram.webhook');
-Route::get('/telegram/set-webhook', [App\Http\Controllers\TelegramController::class, 'setWebhook'])
-    ->middleware('auth')
+Route::post('/telegram/set-webhook', [App\Http\Controllers\TelegramController::class, 'setWebhook'])
+    ->middleware(['auth', 'active', 'can:manage-settings'])
     ->name('telegram.set-webhook');
 
 // Постоянная ссылка на актуальную версию APK -- не меняется между релизами
