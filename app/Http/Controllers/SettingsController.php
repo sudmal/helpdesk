@@ -569,7 +569,6 @@ class SettingsController extends Controller
             'id'           => $a->id,
             'ip'           => $a->ip,
             'login'        => $a->login,
-            'password'     => $a->password_attempt,
             'method'       => $a->method,
             'success'      => $a->success,
             'was_blocked'  => $a->was_blocked,

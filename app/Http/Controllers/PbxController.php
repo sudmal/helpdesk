@@ -10,10 +10,18 @@ use Illuminate\Http\{Request, JsonResponse};
 
 class PbxController extends Controller
 {
-    public function webhook(Request $request): JsonResponse
+    private function hasValidIntegrationToken(Request $request): bool
     {
         $token = $request->bearerToken() ?? $request->input('token');
-        if ($token !== config('services.pbx.token')) {
+        $expected = config('services.pbx.token');
+
+        return is_string($expected) && trim($expected) !== ''
+            && is_string($token) && $token !== '' && hash_equals($expected, $token);
+    }
+
+    public function webhook(Request $request): JsonResponse
+    {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
@@ -253,8 +261,7 @@ class PbxController extends Controller
 
     public function queueStatus(Request $request): JsonResponse
     {
-        $token = $request->bearerToken() ?? $request->input('token');
-        if ($token !== config('services.pbx.token')) {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
@@ -1236,8 +1243,7 @@ class PbxController extends Controller
 
     public function dndStatus(Request $request): JsonResponse
     {
-        $token = $request->bearerToken() ?? $request->input('token');
-        if ($token !== config('services.pbx.token')) {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
@@ -1304,8 +1310,7 @@ class PbxController extends Controller
 
     public function alert(Request $request): JsonResponse
     {
-        $token = $request->bearerToken() ?? $request->input('token');
-        if ($token !== config('services.pbx.token')) {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
@@ -1326,8 +1331,7 @@ class PbxController extends Controller
 
     public function ivrLog(Request $request): JsonResponse
     {
-        $token = $request->bearerToken() ?? $request->input('token');
-        if ($token !== config('services.pbx.token')) {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
@@ -1358,8 +1362,7 @@ class PbxController extends Controller
 
     public function dndLog(Request $request): JsonResponse
     {
-        $token = $request->bearerToken() ?? $request->input('token');
-        if ($token !== config('services.pbx.token')) {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
@@ -1399,8 +1402,7 @@ class PbxController extends Controller
     // при повторе curl со стороны скрипта на МИКО.
     public function recording(Request $request): JsonResponse
     {
-        $token = $request->bearerToken() ?? $request->input('token');
-        if ($token !== config('services.pbx.token')) {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 

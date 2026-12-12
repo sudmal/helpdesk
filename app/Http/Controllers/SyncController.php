@@ -8,6 +8,15 @@ use Illuminate\Http\JsonResponse;
 
 class SyncController extends Controller
 {
+    private function hasValidIntegrationToken(Request $request): bool
+    {
+        $token = $request->bearerToken();
+        $expected = config('services.sync.token');
+
+        return is_string($expected) && trim($expected) !== ''
+            && is_string($token) && $token !== '' && hash_equals($expected, $token);
+    }
+
     // Маппинг sector_id -> territory_id (IDs совпадают в новой системе)
     private const SECTOR_MAP = [1 => 1, 14 => 14, 15 => 15, 16 => 16, 17 => 17, 18 => 18, 19 => 19];
     // Сектор -> город
@@ -22,7 +31,7 @@ class SyncController extends Controller
     // Существующий метод для живых территорий (artisan sync:ticket)
     public function store(Request $request): JsonResponse
     {
-        if ($request->bearerToken() !== config('services.sync.token')) {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
         $oldNumber = 'old-' . $request->input('old_id');
@@ -64,7 +73,7 @@ class SyncController extends Controller
         }
 
         // Проверка токена
-        if ($request->bearerToken() !== config('services.sync.token')) {
+        if (!$this->hasValidIntegrationToken($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
