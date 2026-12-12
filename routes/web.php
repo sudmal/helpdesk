@@ -83,6 +83,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Р’Р»РѕР¶РµРЅРёСЏ
     Route::post('/attachments',              [AttachmentController::class, 'store'])->name('attachments.store');
     Route::delete('/attachments/{id}',       [AttachmentController::class, 'destroy'])->name('attachments.destroy');
+    Route::get('/attachments/{attachment}/content', [AttachmentController::class, 'content'])->name('attachments.content');
     Route::get('/attachments/{id}/download', [AttachmentController::class, 'download'])->name('attachments.download');
 
     // РљР°Р»РµРЅРґР°СЂСЊ

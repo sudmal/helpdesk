@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\{Ticket, TicketStatus, TicketAttachment, TicketHistory, User, ServiceType, SystemSetting};
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
@@ -133,16 +134,24 @@ class TicketService
 
     public function storeAttachment(Ticket $ticket, UploadedFile $file, User $user, string $context = 'attachment', ?int $commentId = null): TicketAttachment
     {
-        $path = $file->store("tickets/{$ticket->id}/attachments", 'public');
+        $path = $file->store("tickets/{$ticket->id}/attachments", 'local');
+        if ($path === false) {
+            throw new \RuntimeException('Unable to store ticket attachment.');
+        }
 
-        return $ticket->attachments()->create([
-            'comment_id'    => $commentId,
-            'user_id'       => $user->id,
-            'original_name' => $file->getClientOriginalName(),
-            'stored_path'   => $path,
-            'mime_type'     => $file->getMimeType(),
-            'size'          => $file->getSize(),
-            'context'       => $context,
-        ]);
+        try {
+            return $ticket->attachments()->create([
+                'comment_id'    => $commentId,
+                'user_id'       => $user->id,
+                'original_name' => $file->getClientOriginalName(),
+                'stored_path'   => $path,
+                'mime_type'     => $file->getMimeType(),
+                'size'          => $file->getSize(),
+                'context'       => $context,
+            ]);
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($path);
+            throw $e;
+        }
     }
 }

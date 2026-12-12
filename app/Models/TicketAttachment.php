@@ -2,7 +2,7 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 class TicketAttachment extends Model
 {
@@ -19,7 +19,15 @@ class TicketAttachment extends Model
 
     public function getUrlAttribute(): string
     {
-        return Storage::url($this->stored_path);
+        return route('attachments.content', $this);
+    }
+
+    public function mobileUrl(User $viewer): string
+    {
+        return URL::temporarySignedRoute('attachments.mobile-content', now()->addMinutes(30), [
+            'attachment' => $this->id,
+            'viewer' => $viewer->id,
+        ]);
     }
 
     public function isImage(): bool { return str_starts_with($this->mime_type, 'image/'); }

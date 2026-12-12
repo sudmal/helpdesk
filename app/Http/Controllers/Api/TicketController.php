@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class TicketController extends Controller
 {
@@ -91,6 +90,8 @@ class TicketController extends Controller
 
     public function show(Request $request, Ticket $ticket): JsonResponse
     {
+        $this->authorize('view', $ticket);
+
         $ticket->load(['address.territory', 'type', 'serviceType', 'status', 'brigade', 'assignee', 'closedBy', 'comments.author', 'comments.attachments', 'attachments', 'act']);
 
         return response()->json($this->formatOne($ticket));
@@ -98,6 +99,8 @@ class TicketController extends Controller
 
     public function addComment(Request $request, Ticket $ticket): JsonResponse
     {
+        $this->authorize('view', $ticket);
+
         $request->validate([
             'body'          => 'nullable|string|max:2000',
             'attachments'   => 'nullable|array|max:10',
@@ -121,7 +124,7 @@ class TicketController extends Controller
                 $attachments[] = [
                     'id'            => $att->id,
                     'original_name' => $att->original_name,
-                    'url'           => Storage::url($att->stored_path),
+                    'url'           => $att->mobileUrl($request->user()),
                     'mime_type'     => $att->mime_type,
                     'size'          => $att->size,
                 ];
@@ -154,7 +157,7 @@ class TicketController extends Controller
             $stored[] = [
                 'id'            => $att->id,
                 'original_name' => $att->original_name,
-                'url'           => Storage::url($att->stored_path),
+                'url'           => $att->mobileUrl($request->user()),
                 'mime_type'     => $att->mime_type,
                 'size'          => $att->size,
             ];
@@ -399,7 +402,7 @@ class TicketController extends Controller
                 'attachments' => ($c->relationLoaded('attachments') ? $c->attachments : collect())->map(fn($a) => [
                     'id'            => $a->id,
                     'original_name' => $a->original_name,
-                    'url'           => Storage::url($a->stored_path),
+                    'url'           => $a->mobileUrl(auth()->user()),
                     'mime_type'     => $a->mime_type,
                     'size'          => $a->size,
                 ])->values()->all(),
@@ -407,7 +410,7 @@ class TicketController extends Controller
             'attachments' => ($t->relationLoaded('attachments') ? $t->attachments : collect())->map(fn($a) => [
                 'id'            => $a->id,
                 'original_name' => $a->original_name,
-                'url'           => Storage::url($a->stored_path),
+                'url'           => $a->mobileUrl(auth()->user()),
                 'mime_type'     => $a->mime_type,
                 'size'          => $a->size,
             ])->values()->all(),

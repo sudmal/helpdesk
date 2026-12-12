@@ -37,6 +37,9 @@ Route::post('/public/connection-requests', [ConnectionRequestController::class, 
 Route::post('/public/speedtest-results', [SpeedtestController::class, 'store'])
     ->middleware('throttle:120,1');
 
+Route::get('/attachments/{attachment}/content', [App\Http\Controllers\AttachmentController::class, 'mobileContent'])
+    ->middleware('signed')->name('attachments.mobile-content');
+
 Route::post('/auth/login', [AuthController::class, 'login']);
 
 Route::middleware(['auth:sanctum', 'active'])->group(function () {

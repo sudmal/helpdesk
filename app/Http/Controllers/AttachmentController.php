@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\TicketAttachment;
+use App\Models\User;
 use App\Services\TicketService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 class AttachmentController extends Controller
 {
@@ -24,6 +27,10 @@ class AttachmentController extends Controller
 
         $ticket = \App\Models\Ticket::findOrFail($request->ticket_id);
         $this->authorize('comment', $ticket);
+
+        if ($request->filled('comment_id')) {
+            $ticket->comments()->findOrFail($request->comment_id);
+        }
 
         $attachment = $this->ticketService->storeAttachment(
             $ticket,
@@ -49,12 +56,47 @@ class AttachmentController extends Controller
     public function download(int $id)
     {
         $attachment = TicketAttachment::findOrFail($id);
+        abort_unless($attachment->ticket, 404);
         $this->authorize('view', $attachment->ticket);
 
-        return Storage::disk('public')->download(
-            $attachment->stored_path,
-            $attachment->original_name
-        );
+        return $this->fileResponse($attachment, ResponseHeaderBag::DISPOSITION_ATTACHMENT);
+    }
+
+    public function content(TicketAttachment $attachment)
+    {
+        abort_unless($attachment->ticket, 404);
+        $this->authorize('view', $attachment->ticket);
+
+        return $this->fileResponse($attachment, ResponseHeaderBag::DISPOSITION_INLINE);
+    }
+
+    public function mobileContent(Request $request, TicketAttachment $attachment)
+    {
+        abort_unless($attachment->ticket, 404);
+        $viewer = User::whereKey($request->query('viewer'))->where('is_active', true)->first();
+        abort_unless($viewer && Gate::forUser($viewer)->allows('view', $attachment->ticket), 403);
+
+        return $this->fileResponse($attachment, ResponseHeaderBag::DISPOSITION_INLINE);
+    }
+
+    private function fileResponse(TicketAttachment $attachment, string $disposition)
+    {
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($attachment->stored_path), 404);
+        $response = response()->file($disk->path($attachment->stored_path), [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
+        $contentType = $response->getFile()->getMimeType();
+        if (!in_array($contentType, TicketAttachment::ALLOWED_MIMES, true)) {
+            $disposition = ResponseHeaderBag::DISPOSITION_ATTACHMENT;
+            $contentType = 'application/octet-stream';
+        }
+        $response->headers->set('Content-Type', $contentType);
+        $response->setContentDisposition($disposition, $attachment->original_name);
+
+        return $response;
     }
 
     /** Удаление вложения */
@@ -63,7 +105,7 @@ class AttachmentController extends Controller
         $attachment = TicketAttachment::findOrFail($id);
         $this->authorize('update', $attachment->ticket);
 
-        Storage::disk('public')->delete($attachment->stored_path);
+        Storage::disk('local')->delete($attachment->stored_path);
         $attachment->delete();
 
         return response()->json(['ok' => true]);
