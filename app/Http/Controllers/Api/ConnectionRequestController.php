@@ -64,6 +64,8 @@ class ConnectionRequestController extends Controller
 
     public function show(Request $request, ConnectionRequest $connectionRequest): JsonResponse
     {
+        $this->authorize('viewInMobile', $connectionRequest);
+
         $connectionRequest->load(['territory', 'serviceType', 'creator', 'assignee', 'feasibilityByUser', 'materials', 'act', 'logs.user', 'brigade']);
         return response()->json($this->formatOne($connectionRequest, withMaterials: true));
     }
@@ -129,6 +131,8 @@ class ConnectionRequestController extends Controller
 
     public function update(Request $request, ConnectionRequest $connectionRequest): JsonResponse
     {
+        $this->authorize('viewInMobile', $connectionRequest);
+
         $data = $request->validate([
             'name'            => 'sometimes|string|max:100',
             'phone'           => 'sometimes|string|max:30',
@@ -215,6 +219,8 @@ class ConnectionRequestController extends Controller
      */
     public function close(Request $request, ConnectionRequest $connectionRequest): JsonResponse
     {
+        $this->authorize('viewInMobile', $connectionRequest);
+
         $request->validate([
             'notes'                    => 'nullable|string|max:2000',
             'materials'                => 'nullable|array',
@@ -302,6 +308,8 @@ class ConnectionRequestController extends Controller
 
     public function markCalled(Request $request, ConnectionRequest $connectionRequest): JsonResponse
     {
+        $this->authorize('viewInMobile', $connectionRequest);
+
         $data = ['needs_callback' => false];
 
         // Тот же принцип, что и в веб-версии: прозвон после "Невозможно" от
@@ -327,6 +335,8 @@ class ConnectionRequestController extends Controller
      */
     public function feasibility(Request $request, ConnectionRequest $connectionRequest): JsonResponse
     {
+        $this->authorize('viewInMobile', $connectionRequest);
+
         // Бригадир так же полноценно отвечает за техвозможность своей бригады
         // (уже утверждает акты/добавляет их задним числом) -- отсутствие
         // доступа было пробелом, не сознательным ограничением, см. память
@@ -378,6 +388,8 @@ class ConnectionRequestController extends Controller
      */
     public function cancel(Request $request, ConnectionRequest $connectionRequest): JsonResponse
     {
+        $this->authorize('viewInMobile', $connectionRequest);
+
         abort_if(
             in_array($connectionRequest->status, ['closed', 'rejected', 'cancelled']),
             422,
@@ -414,6 +426,8 @@ class ConnectionRequestController extends Controller
 
     public function destroy(ConnectionRequest $connectionRequest): JsonResponse
     {
+        $this->authorize('viewInMobile', $connectionRequest);
+
         $this->authorize('manage-settings');
         $connectionRequest->delete();
         return response()->json(['message' => 'Заявка удалена']);

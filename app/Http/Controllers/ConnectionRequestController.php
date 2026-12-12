@@ -214,6 +214,8 @@ class ConnectionRequestController extends Controller
 
     public function update(Request $request, ConnectionRequest $connectionRequest)
     {
+        $this->authorize('view', $connectionRequest);
+
         // Закрытые/отклонённые/отказные заявки — финальное состояние, редактированию
         // не подлежат (см. память проекта, project-connection-feasibility).
         // Забытые материалы к уже выполненной заявке добавляются отдельным
@@ -352,6 +354,8 @@ class ConnectionRequestController extends Controller
      */
     public function close(Request $request, ConnectionRequest $connectionRequest)
     {
+        $this->authorize('view', $connectionRequest);
+
         $request->validate([
             'notes'                    => 'nullable|string|max:2000',
             'materials'               => 'nullable|array',
@@ -453,6 +457,8 @@ class ConnectionRequestController extends Controller
      */
     public function addAct(Request $request, ConnectionRequest $connectionRequest)
     {
+        $this->authorize('view', $connectionRequest);
+
         abort_unless($connectionRequest->status === 'closed', 422, 'Акт можно добавить только к выполненной заявке.');
         abort_if($connectionRequest->act()->exists(), 422, 'У заявки уже есть акт.');
         abort_unless(
@@ -523,6 +529,8 @@ class ConnectionRequestController extends Controller
 
     public function markCalled(ConnectionRequest $connectionRequest)
     {
+        $this->authorize('view', $connectionRequest);
+
         $data = ['needs_callback' => false];
 
         // Прозвон после ответа монтажника "Невозможно" -- это звонок клиенту
@@ -548,6 +556,8 @@ class ConnectionRequestController extends Controller
      */
     public function feasibility(Request $request, ConnectionRequest $connectionRequest)
     {
+        $this->authorize('view', $connectionRequest);
+
         // Бригадир исходно не был сюда включён (см. память проекта,
         // project-connection-feasibility, план был "любой монтажник бригады") --
         // но бригадир так же полноценно отвечает за техвозможность своей
@@ -601,6 +611,8 @@ class ConnectionRequestController extends Controller
      */
     public function cancel(Request $request, ConnectionRequest $connectionRequest)
     {
+        $this->authorize('view', $connectionRequest);
+
         abort_if(
             in_array($connectionRequest->status, ['closed', 'rejected', 'cancelled']),
             422,
@@ -624,6 +636,8 @@ class ConnectionRequestController extends Controller
 
     public function destroy(Request $request, ConnectionRequest $connectionRequest)
     {
+        $this->authorize('view', $connectionRequest);
+
         abort_unless(app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()), 403, "Доступно только из доверенной сети -- ваш IP не в списке доверенных.");
         $data = $request->validate(['reason' => 'nullable|string|max:2000']);
 
@@ -641,6 +655,7 @@ class ConnectionRequestController extends Controller
     public function detail($id)
     {
         $connectionRequest = ConnectionRequest::withTrashed()->findOrFail($id);
+        $this->authorize('view', $connectionRequest);
         $connectionRequest->load(['creator', 'assignee', 'territory', 'brigade', 'serviceType', 'materials', 'logs.user', 'act.materials', 'act.promotion']);
 
         // Звонки абонента по номеру -- тот же принцип, что и в TicketController::show()

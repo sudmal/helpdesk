@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Models\Ticket;
 use App\Models\Act;
+use App\Models\ConnectionRequest;
 use App\Policies\TicketPolicy;
 use App\Policies\ActPolicy;
+use App\Policies\ConnectionRequestPolicy;
 use App\Observers\TicketObserver;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider;
 use Illuminate\Support\Facades\Gate;
@@ -14,6 +16,7 @@ class AppServiceProvider extends AuthServiceProvider
 {
     protected $policies = [
         Ticket::class => TicketPolicy::class,
+        ConnectionRequest::class => ConnectionRequestPolicy::class,
         Act::class => ActPolicy::class,
     ];
 
