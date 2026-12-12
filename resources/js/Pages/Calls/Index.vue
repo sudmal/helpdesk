@@ -4,7 +4,7 @@
              :help-section="activeTab === 'calls' ? 'call-log' : 'call-queue'">
 
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div class="bg-gray-50 border-b border-gray-200 flex items-end gap-0.5 px-3 pt-2">
+      <div class="bg-gray-50 border-b border-gray-200 flex flex-wrap items-end gap-0.5 px-3 pt-2">
         <button @click="activeTab = 'calls'"
                 :class="['px-4 py-2 rounded-t-xl text-sm font-medium transition-colors',
                          activeTab === 'calls'
@@ -32,28 +32,28 @@
         </Link>
       </div>
 
-    <div v-if="activeTab === 'calls'" class="p-4 space-y-3">
+    <div v-if="activeTab === 'calls'" class="call-log p-2 sm:p-4 space-y-3">
 
       <TrunkStatusWidget />
 
-      <div class="bg-white rounded-xl border border-gray-200 p-4 mb-3 flex flex-wrap gap-3 items-end">
-        <div class="flex-1 min-w-36">
+      <div class="bg-white rounded-xl border border-gray-200 call-filters p-3 sm:p-4 mb-3">
+        <div class="min-w-0">
           <label class="block text-xs text-gray-500 mb-1">Телефон</label>
           <input v-model="f.phone" @keydown.enter="apply" class="field-input" placeholder="+7..." />
         </div>
-        <div class="flex-1 min-w-48">
+        <div class="min-w-0">
           <label class="block text-xs text-gray-500 mb-1">Адрес (из биллинга)</label>
           <input v-model="f.address" @keydown.enter="apply" class="field-input" placeholder="Шахтерский 38 71" />
         </div>
-        <div>
+        <div class="min-w-0 max-w-full">
           <label class="block text-xs text-gray-500 mb-1">Дата с</label>
           <input v-model="f.date_from" type="date" class="field-input" />
         </div>
-        <div>
+        <div class="min-w-0 max-w-full">
           <label class="block text-xs text-gray-500 mb-1">Дата по</label>
           <input v-model="f.date_to" type="date" class="field-input" />
         </div>
-        <div>
+        <div class="min-w-0 max-w-full">
           <label class="block text-xs text-gray-500 mb-1">Адрес сматчен</label>
           <select v-model="f.matched" class="field-input">
             <option value="">Все</option>
@@ -61,7 +61,7 @@
             <option value="no">Нет</option>
           </select>
         </div>
-        <div>
+        <div class="min-w-0 max-w-full">
           <label class="block text-xs text-gray-500 mb-1">Статус</label>
           <select v-model="f.queue_status" class="field-input">
             <option value="">Все</option>
@@ -69,20 +69,20 @@
             <option value="missed">Упущен</option>
           </select>
         </div>
-        <div>
+        <div class="min-w-0 max-w-full">
           <label class="block text-xs text-gray-500 mb-1">IVR действие</label>
           <select v-model="f.ivr_action" class="field-input">
             <option value="">Все</option>
             <option v-for="(label, key) in actionLabels" :key="key" :value="key">{{ label }}</option>
           </select>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button @click="apply" class="btn-primary text-sm">Найти</button>
           <button @click="reset" class="btn-outline text-sm">Сброс</button>
         </div>
       </div>
       <div v-if="stats" class="flex flex-wrap items-center gap-3">
-        <div class="flex gap-1 bg-white border border-gray-200 rounded-xl p-1 shrink-0">
+        <div class="flex flex-wrap gap-1 bg-white border border-gray-200 rounded-xl p-1">
           <button v-for="p in [{k:'day',l:'Сегодня'},{k:'week',l:'Неделя'},{k:'month',l:'Месяц'}]"
                   :key="p.k" @click="applyPeriod(p.k)"
                   :class="['px-3 py-1 rounded-lg text-xs font-medium transition-colors',
@@ -90,7 +90,7 @@
             {{ p.l }}
           </button>
         </div>
-        <div class="bg-white rounded-xl border border-gray-200 px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm flex-1">
+        <div class="bg-white rounded-xl border border-gray-200 px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm flex-1 min-w-0 basis-64">
           <canvas ref="pieCanvas" width="44" height="44" class="shrink-0"></canvas>
           <Teleport to="body">
             <div v-if="pieTooltip.show" :style="{ position: 'fixed', left: pieTooltip.x + 'px', top: pieTooltip.y + 'px' }"
@@ -135,99 +135,124 @@
             </div>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
-              <tr>
-                <th class="px-2 py-2 text-left">Время</th>
-                <th class="px-2 py-2 text-left"></th>
-                <th class="px-2 py-2 text-left">Статус</th>
-                <th class="px-2 py-2 text-left">Телефон</th>
-                <th class="px-2 py-2 text-left">Абонент</th>
-                <th class="px-2 py-2 text-left">Договор</th>
-                <th class="px-2 py-2 text-left">IVR</th>
-                <th class="px-2 py-2 text-right">Баланс</th>
-                <th class="px-2 py-2 text-left">Ожидание</th>
-                <th class="px-2 py-2 text-left">Оператор</th>
-                <th class="px-2 py-2 text-left">Адрес</th>
-                <th class="px-2 py-2 text-left">Запись</th>
+        <div>
+          <table class="call-table w-full text-sm" role="table" aria-label="Журнал звонков">
+            <thead role="rowgroup" class="bg-gray-50 text-xs text-gray-500 uppercase">
+              <tr role="row">
+                <th role="columnheader" scope="col" style="width: 8%" class="px-2 py-2 text-left">Время</th>
+                <th role="columnheader" scope="col" style="width: 7%" class="px-2 py-2 text-left">Заявки</th>
+                <th role="columnheader" scope="col" style="width: 6%" class="px-2 py-2 text-left">Статус</th>
+                <th role="columnheader" scope="col" style="width: 8%" class="px-2 py-2 text-left">Телефон</th>
+                <th role="columnheader" scope="col" style="width: 11%" class="px-2 py-2 text-left">Абонент</th>
+                <th role="columnheader" scope="col" style="width: 8%" class="px-2 py-2 text-left">Договор</th>
+                <th role="columnheader" scope="col" style="width: 11%" class="px-2 py-2 text-left">IVR</th>
+                <th role="columnheader" scope="col" style="width: 6%" class="px-2 py-2 text-right">Баланс</th>
+                <th role="columnheader" scope="col" style="width: 6%" class="px-2 py-2 text-left">Ожидание</th>
+                <th role="columnheader" scope="col" style="width: 5%" class="px-2 py-2 text-left">Оператор</th>
+                <th role="columnheader" scope="col" style="width: 12%" class="px-2 py-2 text-left">Адрес</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100 text-xs">
-              <tr v-for="c in calls.data" :key="c.id" class="hover:bg-gray-50">
-                <td class="px-2 py-0.5 whitespace-nowrap text-gray-500">{{ formatDate(c.called_at) }}</td>
-                <td class="px-2 py-0.5 whitespace-nowrap">
-                  <a :href="createTicketUrl(c)" class="text-xs text-green-600 hover:underline">+ заявка</a>
-                  <span v-if="c.address" class="text-gray-300">&nbsp;(</span>
-                  <a v-if="c.address"
-                     :href="route('tickets.index', { address_id: c.address.id, apartment: c.apartment })"
-                     class="text-xs text-blue-500 hover:underline">все</a>
-                  <span v-if="c.address" class="text-gray-300">)</span>
-                </td>
-                <td class="px-2 py-0.5">
-                  <span v-if="c.queue_status === 'answered'" class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium bg-green-100 text-green-700">Принят</span>
-                  <span v-else-if="c.queue_status === 'missed'" class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium bg-red-100 text-red-600">Упущен</span>
-                  <span v-else class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium bg-gray-100 text-gray-400">Не в очереди</span>
-                </td>
-                <td class="px-2 py-0.5 font-mono text-xs">{{ c.phone }}</td>
-                <td class="px-2 py-0.5 text-gray-700">
-                  <a v-if="c.lanbilling_uid && (c.ivr_subscriber_name || c.lanbilling_name)"
-                     :href="lanUserUrl(c.lanbilling_uid)" target="_blank" rel="noopener"
-                     class="text-blue-600 hover:underline">{{ c.ivr_subscriber_name || c.lanbilling_name }}</a>
-                  <span v-else>{{ c.ivr_subscriber_name || c.lanbilling_name || '—' }}</span>
-                </td>
-                <td class="px-2 py-0.5 font-mono text-gray-500 text-xs">
-                  <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <span :class="blockedDotClass(c.ivr_blocked ?? c.lanbilling_blocked)"
-                          :title="blockedDotTitle(c.ivr_blocked ?? c.lanbilling_blocked)"
-                          class="inline-block w-2 h-2 rounded-full shrink-0"></span>
-                    <span v-if="showSessionIcon && sessState(c)" :class="SESS_CLS[sessState(c)]" :title="sessTitle(c)"
-                          class="inline-flex items-center shrink-0">
-                      <svg v-if="sessState(c) === 'off'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-                      <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a10 10 0 0 1 14 0"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+            <tbody role="rowgroup" class="text-xs">
+              <template v-for="(c, index) in calls.data" :key="c.id">
+                <tr role="row" class="call-row" :class="{ 'call-row-striped': index % 2 === 1 }">
+                  <td role="cell" class="px-2 py-0.5  text-gray-500">
+                    <span class="call-field-label" aria-hidden="true">Время</span>
+                    {{ formatDate(c.called_at) }}
+                    <span v-if="c.recording_path && !canAccessRecordings" class="ml-1 text-gray-400"
+                          title="Запись доступна только из доверенной сети"
+                          aria-label="Запись доступна только из доверенной сети">🔒</span>
+                  </td>
+                  <td role="cell" class="px-2 py-0.5">
+                    <span class="call-field-label" aria-hidden="true">Заявки</span>
+                    <a :href="createTicketUrl(c)" class="text-xs text-green-600 hover:underline">+ заявка</a>
+                    <span v-if="c.address" class="text-gray-300">&nbsp;(</span>
+                    <a v-if="c.address"
+                       :href="route('tickets.index', { address_id: c.address.id, apartment: c.apartment })"
+                       class="text-xs text-blue-500 hover:underline">все</a>
+                    <span v-if="c.address" class="text-gray-300">)</span>
+                  </td>
+                  <td role="cell" class="px-2 py-0.5">
+                    <span class="call-field-label" aria-hidden="true">Статус</span>
+                    <span v-if="c.queue_status === 'answered'" class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium bg-green-100 text-green-700">Принят</span>
+                    <span v-else-if="c.queue_status === 'missed'" class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium bg-red-100 text-red-600">Упущен</span>
+                    <span v-else class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium bg-gray-100 text-gray-400">Не в очереди</span>
+                  </td>
+                  <td role="cell" class="px-2 py-0.5 font-mono text-xs">
+                    <span class="call-field-label" aria-hidden="true">Телефон</span>
+                    {{ c.phone }}</td>
+                  <td role="cell" class="px-2 py-0.5 text-gray-700">
+                    <span class="call-field-label" aria-hidden="true">Абонент</span>
+                    <a v-if="c.lanbilling_uid && (c.ivr_subscriber_name || c.lanbilling_name)"
+                       :href="lanUserUrl(c.lanbilling_uid)" target="_blank" rel="noopener"
+                       class="text-blue-600 hover:underline">{{ c.ivr_subscriber_name || c.lanbilling_name }}</a>
+                    <span v-else>{{ c.ivr_subscriber_name || c.lanbilling_name || '—' }}</span>
+                  </td>
+                  <td role="cell" class="px-2 py-0.5 font-mono text-gray-500 text-xs">
+                    <span class="call-field-label" aria-hidden="true">Договор</span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span :class="blockedDotClass(c.ivr_blocked ?? c.lanbilling_blocked)"
+                            :title="blockedDotTitle(c.ivr_blocked ?? c.lanbilling_blocked)"
+                            class="inline-block w-2 h-2 rounded-full shrink-0"></span>
+                      <span v-if="showSessionIcon && sessState(c)" :class="SESS_CLS[sessState(c)]" :title="sessTitle(c)"
+                            class="inline-flex items-center shrink-0">
+                        <svg v-if="sessState(c) === 'off'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                        <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a10 10 0 0 1 14 0"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                      </span>
+                      <span>{{ c.ivr_agreement_num ?? '—' }}</span>
                     </span>
-                    <span>{{ c.ivr_agreement_num ?? '—' }}</span>
-                  </span>
-                </td>
-                <td class="px-2 py-0.5">
-                  <span v-if="c.ivr_action" :class="ivrActionBadge(c.ivr_action)"
-                        class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium whitespace-nowrap">
-                    {{ actionLabels[c.ivr_action] ?? c.ivr_action }}
-                  </span>
-                  <span v-else class="text-gray-300">—</span>
-                </td>
-                <td class="px-2 py-0.5 text-right tabular-nums text-xs"
-                    :class="(c.ivr_balance ?? 0) < 0 ? 'text-red-600' : 'text-gray-600'">
-                  <span v-if="c.ivr_balance !== null && c.ivr_balance !== undefined">{{ c.ivr_balance }}&nbsp;₽</span>
-                  <span v-else class="text-gray-300">—</span>
-                </td>
-                <td class="px-2 py-0.5 tabular-nums text-gray-500">
-                  <span v-if="c.wait_seconds">{{ Math.floor(c.wait_seconds / 60) + ':' + String(c.wait_seconds % 60).padStart(2, '0') }}</span>
-                  <span v-else class="text-gray-300">—</span>
-                </td>
-                <td class="px-2 py-0.5 text-gray-600 font-mono text-xs">{{ c.operator_ext ?? '—' }}</td>
-                <td class="px-2 py-0.5 text-gray-700">
-                  {{ callAddressLabel(c) }}<span v-if="c.apartment" class="text-gray-500">, кв. {{ c.apartment }}</span>
-                </td>
-                <td class="px-2 py-0.5 whitespace-nowrap">
-                  <span v-if="c.recording_path && canAccessRecordings" class="inline-flex items-center gap-1">
-                    <audio controls preload="none" controlslist="nodownload noplaybackrate noremoteplayback"
-                           style="height: 28px; width: 230px"
-                           :src="route('calls.recording', c.id)"></audio>
-                    <a :href="route('calls.recording.download', c.id)"
-                       class="text-xs text-blue-500 hover:underline" title="Скачать запись">⬇</a>
-                  </span>
-                  <span v-else-if="c.recording_path" class="text-gray-300" title="Доступно только из доверенной сети">🔒</span>
-                  <span v-else class="text-gray-300">—</span>
-                </td>
-              </tr>
-              <tr v-if="!calls.data.length">
-                <td colspan="12" class="px-2 py-4 text-center text-gray-400">Нет записей</td>
+                  </td>
+                  <td role="cell" class="px-2 py-0.5">
+                    <span class="call-field-label" aria-hidden="true">IVR</span>
+                    <span v-if="c.ivr_action" :class="ivrActionBadge(c.ivr_action)"
+                          class="inline-flex items-center px-1.5 py-px rounded-full text-xs font-medium">
+                      {{ actionLabels[c.ivr_action] ?? c.ivr_action }}
+                    </span>
+                    <span v-else class="text-gray-300">—</span>
+                  </td>
+                  <td role="cell" class="px-2 py-0.5 text-right tabular-nums text-xs"
+                      :class="(c.ivr_balance ?? 0) < 0 ? 'text-red-600' : 'text-gray-600'">
+                    <span class="call-field-label" aria-hidden="true">Баланс</span>
+                    <span v-if="c.ivr_balance !== null && c.ivr_balance !== undefined">{{ c.ivr_balance }}&nbsp;₽</span>
+                    <span v-else class="text-gray-300">—</span>
+                  </td>
+                  <td role="cell" class="px-2 py-0.5 tabular-nums text-gray-500">
+                    <span class="call-field-label" aria-hidden="true">Ожидание</span>
+                    <span v-if="c.wait_seconds">{{ Math.floor(c.wait_seconds / 60) + ':' + String(c.wait_seconds % 60).padStart(2, '0') }}</span>
+                    <span v-else class="text-gray-300">—</span>
+                  </td>
+                  <td role="cell" class="px-2 py-0.5 text-gray-600 font-mono text-xs">
+                    <span class="call-field-label" aria-hidden="true">Оператор</span>
+                    {{ c.operator_ext ?? '—' }}</td>
+                  <td role="cell" class="px-2 py-0.5 text-gray-700">
+                    <span class="call-field-label" aria-hidden="true">Адрес</span>
+                    {{ callAddressLabel(c) }}<span v-if="c.apartment" class="text-gray-500">, кв. {{ c.apartment }}</span>
+                  </td>
+
+                </tr>
+                <tr v-if="c.recording_path && canAccessRecordings" role="row" class="call-recording-row"
+                    :class="{ 'call-row-striped': index % 2 === 1 }">
+                  <td role="cell" colspan="11" aria-label="Запись звонка">
+
+                    <span class="call-recording">
+                      <audio controls preload="none" controlslist="nodownload noplaybackrate noremoteplayback"
+                             class="call-audio" :aria-label="'Запись звонка ' + c.phone"
+                             :src="route('calls.recording', c.id)"></audio>
+                      <a :href="route('calls.recording.download', c.id)"
+                         class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-blue-600 hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+                         title="Скачать запись" aria-label="Скачать запись">
+                        <Save class="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    </span>
+                  </td>
+                </tr>
+              </template>
+              <tr role="row" v-if="!calls.data.length">
+                <td role="cell" colspan="11" class="px-2 py-4 text-center text-gray-400">Нет записей</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div v-if="calls.last_page > 1" class="px-4 py-3 border-t border-gray-100 flex items-center gap-2">
+        <div v-if="calls.last_page > 1" class="px-4 py-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
           <button v-for="link in calls.links" :key="link.label"
                   :disabled="!link.url || link.active"
                   @click="link.url && router.get(link.url, {}, { preserveState: true })"
@@ -249,6 +274,7 @@
 </template>
 
 <script setup>
+import { Save } from 'lucide-vue-next'
 import { ref, reactive, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { router, Head, Link } from '@inertiajs/vue3'
 import Chart from 'chart.js/auto'
@@ -456,3 +482,124 @@ onUnmounted(() => {
   if (pieChart) pieChart.destroy()
 })
 </script>
+
+<style scoped>
+.call-log {
+  container-type: inline-size;
+}
+
+.call-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.call-filters .field-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.call-table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
+.call-row-striped {
+  background-color: #f1f5f9;
+}
+
+.call-row {
+  border-top: 1px solid #e5e7eb;
+}
+
+.call-table td {
+  padding-block: 0.1875rem;
+}
+
+.call-recording-row td {
+  padding: 0.125rem 0.5rem 0.3125rem;
+}
+
+.call-field-label {
+  display: none;
+}
+
+.call-recording {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.call-audio {
+  width: 100%;
+  min-width: 0;
+  height: 2rem;
+}
+
+@container (max-width: 62rem) {
+  .call-table,
+  .call-table tbody {
+    display: block;
+  }
+
+  .call-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .call-table tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.125rem 0.5rem;
+    padding: 0.3125rem 0.5rem;
+  }
+
+  .call-table td {
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .call-table .call-recording-row {
+    display: block;
+    padding: 0 0.5rem 0.3125rem;
+  }
+
+  .call-table .call-recording-row td {
+    display: block;
+    padding: 0;
+  }
+
+  .call-table td[colspan] {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
+  .call-field-label {
+    display: inline;
+    margin-inline-end: 0.25rem;
+    color: #64748b;
+    font: 500 0.6875rem/1rem ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+@container (max-width: 54rem) {
+  .call-table tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 34rem) {
+  .call-table tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .call-row td:last-child {
+    grid-column: 1 / -1;
+  }
+}
+</style>
