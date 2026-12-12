@@ -44,6 +44,9 @@ class TicketTest extends TestCase
             'street'   => 'Ленина',
             'building' => '1',
             'city'     => 'Тест',
+            'territory_id' => $territory->id,
+            'lat' => 48.0,
+            'lng' => 38.0,
         ]);
     }
 
@@ -74,6 +77,8 @@ class TicketTest extends TestCase
              ->post(route('tickets.store'), [
                  'type_id'      => $this->type->id,
                  'address_id'   => $this->address->id,
+                 'territory_id' => $this->address->territory_id,
+                 'brigade_id'   => $this->brigade->id,
                  'description'  => 'Тестовая заявка — нет интернета',
                  'phone'        => '+79491234567',
                  'priority'     => 'normal',
@@ -93,6 +98,9 @@ class TicketTest extends TestCase
         $this->actingAs($this->operator)
              ->post(route('tickets.store'), [
                  'type_id'     => $this->type->id,
+                 'address_id'  => $this->address->id,
+                 'territory_id' => $this->address->territory_id,
+                 'brigade_id'   => $this->brigade->id,
                  'description' => 'Тест автономера',
                  'priority'    => 'normal',
              ]);
@@ -330,7 +338,7 @@ class TicketTest extends TestCase
              ->assertStatus(403);
 
         // Админ может
-        $this->actingAs($this->admin)
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])->actingAs($this->admin)
              ->delete(route('tickets.destroy', $ticket))
              ->assertRedirect(route('tickets.index'));
 

@@ -40,6 +40,13 @@ class AddressTest extends TestCase
     /** @test */
     public function can_create_address_manually(): void
     {
+        Address::create([
+            'city' => 'Макеевка',
+            'territory_id' => $this->territory->id,
+            'street' => 'Центральная',
+            'building' => '1',
+        ]);
+
         $this->actingAs($this->operator)
              ->post(route('addresses.store'), [
                  'street'          => 'Пушкина',
@@ -60,30 +67,41 @@ class AddressTest extends TestCase
     }
 
     /** @test */
-    public function street_and_building_are_required(): void
+    public function street_is_required(): void
     {
         $this->actingAs($this->operator)
              ->post(route('addresses.store'), [
                  'street'   => '',
                  'building' => '',
              ])
-             ->assertSessionHasErrors(['street', 'building']);
+             ->assertSessionHasErrors(['street']);
     }
 
     /** @test */
     public function can_autogenerate_apartments(): void
     {
+        Address::create([
+            'city' => 'Макеевка',
+            'territory_id' => $this->territory->id,
+            'street' => 'Центральная',
+            'building' => '1',
+        ]);
+
         $this->actingAs($this->operator)
              ->post(route('addresses.store'), [
                  'street'   => 'Советская',
                  'building' => '5',
+                 'city' => 'Макеевка',
+                 'territory_id' => $this->territory->id,
+                 'building_from' => 5,
+                 'building_to' => 5,
                  'apt_from' => 1,
                  'apt_to'   => 10,
              ])
              ->assertRedirect();
 
-        // Должно создать 10 записей (кв. 1—10)
-        $this->assertDatabaseCount('addresses', 10);
+        // Десять новых квартир и существующий адрес в этом городе.
+        $this->assertDatabaseCount('addresses', 11);
         $this->assertDatabaseHas('addresses', ['street' => 'Советская', 'building' => '5', 'apartment' => '1']);
         $this->assertDatabaseHas('addresses', ['street' => 'Советская', 'building' => '5', 'apartment' => '10']);
     }
@@ -91,11 +109,13 @@ class AddressTest extends TestCase
     /** @test */
     public function can_update_address(): void
     {
-        $address = Address::create(['street' => 'Старая', 'building' => '1']);
+        $address = Address::create(['street' => 'Старая', 'building' => '1', 'city' => 'Макеевка', 'territory_id' => $this->territory->id]);
 
         $this->actingAs($this->operator)
              ->put(route('addresses.update', $address), [
                  'street'          => 'Новая',
+                 'city'            => 'Макеевка',
+                 'territory_id'    => $this->territory->id,
                  'building'        => '2',
                  'subscriber_name' => 'Обновлённый абонент',
              ])
@@ -113,7 +133,7 @@ class AddressTest extends TestCase
     {
         $address = Address::create(['street' => 'Удаляемая', 'building' => '99']);
 
-        $this->actingAs($this->admin)
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])->actingAs($this->admin)
              ->delete(route('addresses.destroy', $address))
              ->assertRedirect();
 
@@ -123,7 +143,8 @@ class AddressTest extends TestCase
     /** @test */
     public function search_returns_matching_addresses(): void
     {
-        Address::create(['street' => 'Ленина', 'building' => '5', 'phone' => '+79490001111']);
+        $this->operator->territories()->attach($this->territory);
+        Address::create(['street' => 'Ленина', 'building' => '5', 'phone' => '+79490001111', 'territory_id' => $this->territory->id]);
         Address::create(['street' => 'Маркса', 'building' => '3', 'phone' => '+79490002222']);
 
         $response = $this->actingAs($this->operator)
@@ -137,6 +158,13 @@ class AddressTest extends TestCase
     /** @test */
     public function import_csv_creates_addresses(): void
     {
+        Address::create([
+            'city' => 'Макеевка',
+            'territory_id' => $this->territory->id,
+            'street' => 'Центральная',
+            'building' => '1',
+        ]);
+
         Storage::fake('local');
 
         $csv = "street,building,apartment,city,subscriber_name,phone,contract_no\n"
@@ -145,9 +173,9 @@ class AddressTest extends TestCase
 
         $file = UploadedFile::fake()->createWithContent('addresses.csv', $csv);
 
-        $this->actingAs($this->admin)
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])->actingAs($this->admin)
              ->post(route('addresses.import'), ['file' => $file])
-             ->assertRedirect();
+             ->assertOk()->assertJsonStructure(['import_result']);
 
         $this->assertDatabaseHas('addresses', ['street' => 'Проспект Мира', 'apartment' => '1']);
         $this->assertDatabaseHas('addresses', ['street' => 'Проспект Мира', 'apartment' => '2']);

@@ -19,6 +19,7 @@ class RoleAccessTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
         $this->seed(\Database\Seeders\DatabaseSeeder::class);
 
         foreach (['admin', 'head_support', 'operator', 'foreman', 'technician'] as $slug) {
@@ -53,20 +54,20 @@ class RoleAccessTest extends TestCase
     }
 
     /** @test */
-    public function admin_and_head_support_can_access_territories(): void
+    public function admin_and_head_support_can_manage_territories(): void
     {
         foreach (['admin', 'head_support'] as $role) {
             $this->actingAs($this->users[$role])
-                 ->get(route('territories.index'))
-                 ->assertStatus(200);
+                 ->post(route('territories.store'))
+                 ->assertSessionHasErrors('name');
         }
     }
 
     /** @test */
-    public function operator_cannot_access_territories(): void
+    public function operator_cannot_manage_territories(): void
     {
         $this->actingAs($this->users['operator'])
-             ->get(route('territories.index'))
+             ->post(route('territories.store'))
              ->assertStatus(403);
     }
 
@@ -119,13 +120,13 @@ class RoleAccessTest extends TestCase
     {
         foreach (['admin', 'head_support'] as $role) {
             $this->actingAs($this->users[$role])
-                 ->get(route('settings.users'))
-                 ->assertStatus(200);
+                 ->post(route('settings.users.store'))
+                 ->assertSessionHasErrors('name');
         }
 
         foreach (['operator', 'foreman', 'technician'] as $role) {
             $this->actingAs($this->users[$role])
-                 ->get(route('settings.users'))
+                 ->post(route('settings.users.store'))
                  ->assertStatus(403);
         }
     }
