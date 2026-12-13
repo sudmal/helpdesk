@@ -42,6 +42,15 @@ class AuthController extends Controller
             return response()->json(['message' => 'Неверный логин или пароль'], 401);
         }
 
+        if (!$this->throttle->allowsLoginFrom($user, $ip)) {
+            $this->throttle->recordAttempt($ip, $request->login, null, 'api', false);
+
+            return response()->json(['message' => LoginThrottleService::TRUSTED_NETWORK_REQUIRED], 403);
+        }
+        if (!$user->recordAccess()) {
+            return response()->json(['message' => 'Аккаунт деактивирован. Обратитесь к администратору.'], 403);
+        }
+
         $this->throttle->handleSuccess($ip);
         $this->throttle->recordAttempt($ip, $request->login, null, 'api', true);
 

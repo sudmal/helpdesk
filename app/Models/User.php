@@ -16,6 +16,8 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable, HasPushSubscriptions, HasApiTokens;
 
+    public const DEFAULT_INACTIVITY_DAYS = 10;
+
     protected $fillable = [
         'role_id', 'department_id', 'name', 'login', 'email', 'phone', 'password',
         'telegram_chat_id', 'max_chat_id',
@@ -23,7 +25,7 @@ class User extends Authenticatable
         'is_active', 'onboarding_seen', 'dashboard_sort_mode',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'last_access_at', 'inactivity_started_at', 'description'];
 
     protected $casts = [
         'notify_telegram'    => 'boolean',
@@ -33,6 +35,8 @@ class User extends Authenticatable
         'is_active'          => 'boolean',
         'is_superadmin'      => 'boolean',
         'last_web_seen_at'   => 'datetime',
+        'last_access_at'     => 'datetime',
+        'inactivity_started_at' => 'datetime',
         'onboarding_seen'    => 'array',
     ];
 
@@ -76,6 +80,19 @@ class User extends Authenticatable
     public function comments(): HasMany
     {
         return $this->hasMany(TicketComment::class);
+    }
+
+    public function recordAccess(bool $web = false): bool
+    {
+        $at = now();
+        $values = ['last_access_at' => $at];
+        if ($web) {
+            $values['last_web_seen_at'] = $at;
+        }
+
+        $activeUser = static::whereKey($this->id)->where('is_active', true);
+
+        return (clone $activeUser)->update($values) > 0 || $activeUser->exists();
     }
 
     // === Permission helpers ===

@@ -292,15 +292,15 @@ Route::middleware(['auth', 'active'])->group(function () {
 // РњР°С‚РµСЂРёР°Р»С‹ (СЃРїСЂР°РІРѕС‡РЅРёРє)
 Route::resource('materials', App\Http\Controllers\MaterialController::class)
     ->except(['show', 'create', 'edit'])
-    ->middleware('auth');
+    ->middleware(['auth', 'active']);
 
 // Р Р°СЃС…РѕРґРЅРёРєРё РїРѕ Р·Р°СЏРІРєРµ
 Route::post('tickets/{ticket}/materials', [App\Http\Controllers\MaterialController::class, 'storeForTicket'])
     ->name('tickets.materials.store')
-    ->middleware('auth');
+    ->middleware(['auth', 'active']);
 
 // Push СѓРІРµРґРѕРјР»РµРЅРёСЏ
-Route::middleware('auth')->prefix('push')->group(function () {
+Route::middleware(['auth', 'active'])->prefix('push')->group(function () {
     Route::get('/vapid-key',    [App\Http\Controllers\PushController::class, 'vapidKey'])->name('push.vapid-key');
     Route::post('/subscribe',   [App\Http\Controllers\PushController::class, 'subscribe'])->name('push.subscribe');
     Route::post('/unsubscribe', [App\Http\Controllers\PushController::class, 'unsubscribe'])->name('push.unsubscribe');

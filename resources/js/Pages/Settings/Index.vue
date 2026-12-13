@@ -180,6 +180,15 @@
           </div>
         </div>
 
+        <div class="max-w-xs">
+          <label for="user-inactivity-days" class="field-label">Отключать после неактивности, дней</label>
+          <input id="user-inactivity-days" v-model.number="generalForm.user_inactivity_days"
+                 type="number" min="1" max="365" required class="field-input" />
+          <p v-if="generalForm.errors.user_inactivity_days" class="mt-1 text-xs text-red-600">
+            {{ generalForm.errors.user_inactivity_days }}
+          </p>
+        </div>
+
         <div class="border-t border-gray-100 pt-4">
           <h2 class="font-semibold mb-2">🌐 Доверенные IP / сети</h2>
           <p class="text-xs text-gray-500 mb-2">
@@ -384,6 +393,8 @@
               <td class="px-2 py-1 overflow-hidden">
                 <p class="font-medium leading-tight truncate" :title="u.name">{{ u.name }}</p>
                 <p class="text-[11px] text-gray-400 leading-tight truncate" :title="u.email">{{ u.email }}</p>
+                <p v-if="u.description" class="text-[11px] text-gray-500 leading-tight truncate"
+                   :title="u.description">{{ u.description }}</p>
               </td>
               <td class="px-2 py-1 overflow-hidden">
                 <span class="text-[11px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-full truncate block w-fit max-w-full">{{ u.role?.name }}</span>
@@ -1007,6 +1018,10 @@
                   <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
                 </select>
               </div>
+            </div>
+            <div v-if="editingUser?.description">
+              <p class="field-label">Описание</p>
+              <p class="whitespace-pre-line text-sm text-gray-600">{{ editingUser.description }}</p>
             </div>
             <!-- Отдел -- орг.единица, НЕ то же самое, что роль (см. Department.php):
                  у Администратора отдел не выводится из роли автоматически -->
@@ -1806,6 +1821,7 @@ const weekDays = [
 ]
 const generalSaved = ref(false)
 const generalForm = useForm({
+  user_inactivity_days:    props.generalSettings?.user_inactivity_days ?? 10,
   work_hours_start:      props.generalSettings?.work_hours_start ?? '09:00',
   work_hours_end:        props.generalSettings?.work_hours_end ?? '17:00',
   schedule_step_minutes: props.generalSettings?.schedule_step_minutes ?? '30',

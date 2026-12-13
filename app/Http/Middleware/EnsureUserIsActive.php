@@ -2,38 +2,61 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\LoginThrottleService;
 use Closure;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class EnsureUserIsActive
 {
+    public function __construct(private LoginThrottleService $throttle) {}
+
     public function handle(Request $request, Closure $next)
     {
-        if (auth()->check() && !auth()->user()->is_active) {
-            // Токен мобильного API (Android/PWA) отзываем сразу -- иначе он продолжит
-            // проходить auth:sanctum на каждый следующий запрос до этой же проверки.
-            $request->user()->currentAccessToken()?->delete();
-
-            if ($request->expectsJson() || $request->is('api/*')) {
-                return response()->json(['message' => 'Аккаунт деактивирован. Обратитесь к администратору.'], 403);
-            }
-
-            auth()->logout();
-            return redirect()->route('login')
-                ->withErrors(['email' => 'Ваш аккаунт деактивирован. Обратитесь к администратору.']);
+        $user = $request->user();
+        if (!$user) {
+            return $next($request);
         }
 
-        // "Кто сейчас активен" в Настройках -> Пользователи (веб-канал). API/PWA
-        // канал не нуждается в этом -- Sanctum сам обновляет last_used_at токена
-        // на каждый запрос. Троттлинг в минуту, чтобы не долбить UPDATE на
-        // каждый запрос активного пользователя.
-        if (auth()->check() && !$request->is('api/*')) {
-            $u = auth()->user();
-            if (!$u->last_web_seen_at || $u->last_web_seen_at->lt(now()->subMinute())) {
-                \App\Models\User::where('id', $u->id)->update(['last_web_seen_at' => now()]);
+        if (!$user->is_active) {
+            return $this->deny($request, 'Аккаунт деактивирован. Обратитесь к администратору.');
+        }
+
+        if (!$this->throttle->allowsLoginFrom($user, $request->ip())) {
+            return $this->deny($request, LoginThrottleService::TRUSTED_NETWORK_REQUIRED, revokeToken: false);
+        }
+
+        $web = !$request->is('api/*');
+        $minuteAgo = now()->subMinute();
+        if (!$user->last_access_at || $user->last_access_at->lte($minuteAgo)
+            || ($web && (!$user->last_web_seen_at || $user->last_web_seen_at->lte($minuteAgo)))) {
+            if (!$user->recordAccess($web)) {
+                return $this->deny($request, 'Аккаунт деактивирован. Обратитесь к администратору.');
             }
         }
 
         return $next($request);
+    }
+
+    private function deny(Request $request, string $message, bool $revokeToken = true)
+    {
+        $token = $request->user()->currentAccessToken();
+        if ($revokeToken && $token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        if ($request->is('api/*')) {
+            return response()->json(['message' => $message], 403);
+        }
+
+        auth()->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message], 403);
+        }
+
+        return redirect()->route('login')->withErrors(['email' => $message]);
     }
 }

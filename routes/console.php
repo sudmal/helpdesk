@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Schedule;
 
+Schedule::command('helpdesk:disable-inactive-users')->hourly()->withoutOverlapping();
+
 // Утренняя сводка и вечерний отчёт — запускаются каждую минуту, время задаётся в настройках
 Schedule::command('helpdesk:daily-summary --scheduled')->everyMinute()->withoutOverlapping()->runInBackground();
 Schedule::command('helpdesk:evening-report --scheduled')->everyMinute()->withoutOverlapping()->runInBackground();

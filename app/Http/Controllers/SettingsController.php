@@ -43,7 +43,7 @@ class SettingsController extends Controller
                         'online' => $apiToken?->last_used_at?->gt($threshold) ?? false,
                     ],
                 ]);
-                $u->makeHidden('tokens');
+                $u->makeHidden('tokens')->makeVisible('description');
             });
     }
 
@@ -141,6 +141,7 @@ class SettingsController extends Controller
                 'login_captcha_attempts' => SystemSetting::get('login_captcha_attempts', 3),
                 'login_block_attempts'   => SystemSetting::get('login_block_attempts', 6),
                 'login_block_minutes'    => SystemSetting::get('login_block_minutes', 60),
+                'user_inactivity_days'   => (int) SystemSetting::get('user_inactivity_days', User::DEFAULT_INACTIVITY_DAYS),
                 'calls_show_session_icon' => (bool) SystemSetting::get('calls_show_session_icon', true),
             ],
             'notificationSettings' => [
@@ -321,6 +322,9 @@ class SettingsController extends Controller
         unset($data['territory_ids']);
         $territoryIds = $this->forceAllTerritoriesIfSeesEverything($data['role_id'], $territoryIds);
 
+        if (!$user->is_active && $request->boolean('is_active')) {
+            $user->inactivity_started_at = now();
+        }
         $user->update($data);
         $user->territories()->sync($territoryIds);
         if ($brigadeId) {
@@ -470,6 +474,7 @@ class SettingsController extends Controller
             'login_captcha_attempts' => 'required|integer|min:1|max:10',
             'login_block_attempts'   => 'required|integer|min:2|max:20',
             'login_block_minutes'    => 'required|integer|in:15,30,60,120,1440',
+            'user_inactivity_days'   => 'sometimes|required|integer|min:1|max:365',
         ]);
 
         SystemSetting::set('lanbilling_enabled', $request->boolean('lanbilling_enabled'));
@@ -481,6 +486,9 @@ class SettingsController extends Controller
         SystemSetting::set('login_captcha_attempts', $data['login_captcha_attempts']);
         SystemSetting::set('login_block_attempts',   $data['login_block_attempts']);
         SystemSetting::set('login_block_minutes',    $data['login_block_minutes']);
+        if (array_key_exists('user_inactivity_days', $data)) {
+            SystemSetting::set('user_inactivity_days', $data['user_inactivity_days']);
+        }
         SystemSetting::set('calls_show_session_icon', $request->boolean('calls_show_session_icon'));
 
         return back()->with('success', 'Настройки сохранены');

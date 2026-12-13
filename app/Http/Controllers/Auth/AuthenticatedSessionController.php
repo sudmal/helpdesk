@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\SystemSetting;
+use App\Models\User;
 use App\Services\LoginThrottleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -69,19 +70,30 @@ class AuthenticatedSessionController extends Controller
         $loginField  = filter_var($request->email, FILTER_VALIDATE_EMAIL) ? 'email' : 'login';
         $credentials = [$loginField => $request->email, 'password' => $request->password];
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        $denied = null;
+        $allowed = function (User $user) use ($ip, &$denied): bool {
+            if (!$this->throttle->allowsLoginFrom($user, $ip)) {
+                $denied = LoginThrottleService::TRUSTED_NETWORK_REQUIRED;
+            } elseif (!$user->is_active || !$user->recordAccess(web: true)) {
+                $denied = 'Ваш аккаунт деактивирован. Обратитесь к администратору.';
+            }
+
+            return $denied === null;
+        };
+
+        if (!Auth::attemptWhen($credentials, $allowed, $request->boolean('remember'))) {
+            if ($denied !== null) {
+                $this->throttle->recordAttempt($ip, $request->email, null, 'web', false);
+
+                return back()->withErrors(['email' => $denied]);
+            }
+
             $caused = $this->throttle->handleFailure($ip);
             $this->throttle->recordAttempt($ip, $request->email, $request->password, 'web', false, false, $caused);
             if ($caused) {
                 return back()->withErrors(['email' => "IP-адрес заблокирован на {$blockMin} мин."]);
             }
             return back()->withErrors(['email' => 'Неверный логин/email или пароль']);
-        }
-
-        if (!Auth::user()->is_active) {
-            Auth::logout();
-            $this->throttle->recordAttempt($ip, $request->email, $request->password, 'web', false);
-            return back()->withErrors(['email' => 'Ваш аккаунт деактивирован. Обратитесь к администратору.']);
         }
 
         $this->throttle->handleSuccess($ip);

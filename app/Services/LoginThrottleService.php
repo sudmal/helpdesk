@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\BlockedIp;
 use App\Models\LoginAttempt;
 use App\Models\SystemSetting;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
 class LoginThrottleService
@@ -38,6 +39,13 @@ class LoginThrottleService
     public function getWhitelistCidrs(): array
     {
         return preg_split('/[\s,]+/', trim($this->getWhitelistRaw()), -1, PREG_SPLIT_NO_EMPTY);
+    }
+
+    public const TRUSTED_NETWORK_REQUIRED = 'Главный администратор может войти только из доверенной сети.';
+
+    public function allowsLoginFrom(User $user, string $ip): bool
+    {
+        return !$user->isSuperAdmin() || $this->isWhitelisted($ip);
     }
 
     public function isWhitelisted(string $ip): bool
