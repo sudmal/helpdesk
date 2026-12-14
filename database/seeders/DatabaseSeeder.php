@@ -71,7 +71,7 @@ class DatabaseSeeder extends Seeder
 
         // === ТИПЫ ЗАЯВОК ===
         $types = [
-            ['name' => 'Подключение',        'color' => '#3b82f6', 'sort_order' => 1],
+            ['name' => 'Подключение',        'color' => '#3b82f6', 'sort_order' => 1, 'connection_only' => true],
             ['name' => 'Ремонт',             'color' => '#ef4444', 'sort_order' => 2],
             ['name' => 'Восстановление',     'color' => '#f59e0b', 'sort_order' => 3],
             ['name' => 'Настройка оборудования', 'color' => '#8b5cf6', 'sort_order' => 4],

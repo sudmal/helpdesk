@@ -147,7 +147,7 @@ class TicketController extends Controller
         }
 
         return Inertia::render('Tickets/Create', [
-            'types'        => TicketType::active()->get(['id', 'name', 'color']),
+            'types'        => TicketType::active()->selectable()->get(['id', 'name', 'color']),
             'serviceTypes' => ServiceType::active()->get(['id', 'name', 'color']),
             'statuses'     => TicketStatus::active()->get(['id', 'name', 'color', 'slug']),
             'brigades'     => Brigade::with(['territories', 'serviceTypes'])->where('is_active', true)->orderBy('name')->get(),
@@ -305,7 +305,7 @@ class TicketController extends Controller
             'canStart'       => auth()->user()->can('start', $ticket),
             'canPause'       => auth()->user()->can('pause', $ticket),
             'canPostpone'    => auth()->user()->can('postpone', $ticket),
-            'ticketTypes'    => TicketType::active()->get(['id', 'name', 'color']),
+            'ticketTypes'    => TicketType::optionsFor($ticket->type_id)->get(['id', 'name', 'color']),
             'settings'       => [
                 'lanbillingEnabled'    => (bool) \App\Models\SystemSetting::get('lanbilling_enabled', true),
                 'work_hours_start'      => SystemSetting::get('work_hours_start', '09:00'),
@@ -324,7 +324,7 @@ class TicketController extends Controller
 
         return Inertia::render('Tickets/Edit', [
             'ticket'       => $ticket,
-            'types'        => TicketType::active()->get(['id', 'name', 'color']),
+            'types'        => TicketType::optionsFor($ticket->type_id)->get(['id', 'name', 'color']),
             // Закрыть/отменить — только через отдельные действия с обязательной
             // причиной (кнопки в шапке карточки), не свободным дропдауном в
             // форме редактирования — см. UpdateTicketRequest, та же граница
@@ -708,7 +708,7 @@ class TicketController extends Controller
     {
         $this->authorize('update', $ticket);
         $data = $request->validate([
-            'type_id' => 'required|exists:ticket_types,id',
+            'type_id' => ['bail', 'required', 'integer', 'exists:ticket_types,id', TicketType::selectionRule($ticket->type_id)],
         ]);
         $ticket->update($data);
         return back()->with('success', 'Тип заявки изменён');

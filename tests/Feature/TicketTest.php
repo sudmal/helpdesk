@@ -32,7 +32,7 @@ class TicketTest extends TestCase
             'role_id' => Role::where('slug', 'technician')->value('id'),
         ]);
 
-        $this->type        = TicketType::first();
+        $this->type        = TicketType::selectable()->first();
         $this->statusNew   = TicketStatus::where('slug', 'new')->first();
         $this->statusClosed = TicketStatus::where('slug', 'closed')->first();
 

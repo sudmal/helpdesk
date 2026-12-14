@@ -136,7 +136,7 @@ class RoleAccessTest extends TestCase
     /** @test */
     public function technician_cannot_create_ticket(): void
     {
-        $type   = TicketType::first();
+        $type   = TicketType::selectable()->first();
 
         $this->actingAs($this->users['technician'])
              ->post(route('tickets.store'), [
@@ -150,7 +150,7 @@ class RoleAccessTest extends TestCase
     /** @test */
     public function operator_can_create_ticket(): void
     {
-        $type = TicketType::first();
+        $type = TicketType::selectable()->first();
 
         $this->actingAs($this->users['operator'])
              ->post(route('tickets.store'), [
@@ -166,7 +166,7 @@ class RoleAccessTest extends TestCase
     /** @test */
     public function only_admin_can_delete_tickets(): void
     {
-        $type   = TicketType::first();
+        $type   = TicketType::selectable()->first();
         $status = TicketStatus::where('slug', 'new')->first();
 
         $ticket = Ticket::create([

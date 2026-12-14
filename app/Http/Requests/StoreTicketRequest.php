@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\TicketType;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreTicketRequest extends FormRequest
@@ -17,7 +18,7 @@ class StoreTicketRequest extends FormRequest
             'address_id'      => 'required|exists:addresses,id',
             'territory_id'    => 'required|exists:territories,id',
             'service_type_id' => 'nullable|exists:service_types,id',
-            'type_id'      => 'required|exists:ticket_types,id',
+            'type_id'      => ['bail', 'required', 'integer', 'exists:ticket_types,id', TicketType::selectionRule()],
             'brigade_id'   => 'required|exists:brigades,id',
             'assigned_to'  => 'nullable|exists:users,id',
             'description'  => 'required|string|max:5000',

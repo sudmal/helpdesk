@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\TicketType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +18,7 @@ class UpdateTicketRequest extends FormRequest
         return [
             'address_id'   => 'nullable|exists:addresses,id',
             'apartment'    => 'nullable|string|max:50',
-            'type_id'      => 'required|exists:ticket_types,id',
+            'type_id'      => ['bail', 'required', 'integer', 'exists:ticket_types,id', TicketType::selectionRule($this->route('ticket')->type_id)],
             // Закрыть/отменить — только через отдельные действия с обязательной
             // причиной (см. TicketController::close()/cancel()), не через
             // свободный дропдаун в форме редактирования: is_final-статусы
