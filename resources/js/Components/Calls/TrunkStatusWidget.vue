@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-xl border border-gray-200 px-4 py-2.5 flex items-center gap-3">
+  <div class="bg-white rounded-xl border border-gray-200 px-3 py-1 flex flex-wrap items-center gap-x-3 gap-y-1">
     <div class="flex items-center gap-1.5 shrink-0" :title="trunkTitle(latest)">
       <span :class="['w-2.5 h-2.5 rounded-full flex-shrink-0', trunkDotClass(latest)]"></span>
       <span class="text-xs text-gray-500 font-medium whitespace-nowrap">PHOENIX SIP</span>
@@ -16,6 +16,7 @@
     <span class="text-xs text-gray-400 whitespace-nowrap">
       {{ latest?.recorded_at ? 'Обновлено: ' + formatTime(latest.recorded_at) : 'Нет данных' }}
     </span>
+    <slot />
   </div>
 </template>
 

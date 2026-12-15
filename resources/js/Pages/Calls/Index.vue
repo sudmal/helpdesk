@@ -32,13 +32,13 @@
         </Link>
       </div>
 
-    <div v-if="activeTab === 'calls'" class="call-log p-2 sm:p-4 space-y-3">
+    <div v-if="activeTab === 'calls'" class="call-log p-2 sm:p-3 space-y-2">
 
-      <TrunkStatusWidget />
-
-      <button v-if="canManageTelephonyGroups" type="button" class="btn-outline text-sm" @click="openGroups">
-        Группы и номера
-      </button>
+      <TrunkStatusWidget>
+        <button v-if="canManageTelephonyGroups" type="button" class="btn-outline text-sm whitespace-nowrap" @click="openGroups">
+          Группы и номера
+        </button>
+      </TrunkStatusWidget>
       <Modal v-if="showGroups" title="Группы журнала звонков" size="lg" @close="showGroups = false">
         <form class="space-y-3" @submit.prevent="saveGroups">
           <div v-for="(group, index) in groupForm.groups" :key="group.id" class="space-y-2 rounded-lg border p-3">
@@ -61,7 +61,7 @@
         </form>
       </Modal>
 
-      <div class="bg-white rounded-xl border border-gray-200 call-filters p-3 sm:p-4 mb-3">
+      <div class="bg-white rounded-xl border border-gray-200 call-filters px-2.5 py-2">
         <div class="min-w-0">
           <label class="block text-xs text-gray-500 mb-1">Телефон</label>
           <input v-model="f.phone" @keydown.enter="apply" class="field-input" placeholder="+7..." />
@@ -109,8 +109,8 @@
           </select>
         </div>
         <div class="min-w-0">
-          <label for="calls-extensions" class="block text-xs text-gray-500 mb-1">Добавочные через запятую</label>
-          <input id="calls-extensions" v-model="f.extensions" @keydown.enter="apply" class="field-input" placeholder="412, 413" />
+          <label for="calls-extensions" class="block text-xs text-gray-500 mb-1">Добавочные</label>
+          <input id="calls-extensions" title="Несколько добавочных через запятую" v-model="f.extensions" @keydown.enter="apply" class="field-input" placeholder="412, 413" />
         </div>
         <div class="min-w-0">
           <label for="calls-direction" class="block text-xs text-gray-500 mb-1">Направление</label>
@@ -119,12 +119,12 @@
             <option v-for="(label, value) in directionLabels" :key="value" :value="value">{{ label }}</option>
           </select>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="call-filter-actions flex gap-1.5">
           <button @click="apply" class="btn-primary text-sm">Найти</button>
           <button @click="reset" class="btn-outline text-sm">Сброс</button>
         </div>
       </div>
-      <div v-if="stats" class="flex flex-wrap items-center gap-3">
+      <div v-if="stats" class="flex flex-wrap items-center gap-2">
         <div class="flex flex-wrap gap-1 bg-white border border-gray-200 rounded-xl p-1">
           <button v-for="p in [{k:'day',l:'Сегодня'},{k:'week',l:'Неделя'},{k:'month',l:'Месяц'}]"
                   :key="p.k" @click="applyPeriod(p.k)"
@@ -133,8 +133,8 @@
             {{ p.l }}
           </button>
         </div>
-        <div class="bg-white rounded-xl border border-gray-200 px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm flex-1 min-w-0 basis-64">
-          <canvas ref="pieCanvas" width="44" height="44" class="shrink-0"></canvas>
+        <div class="bg-white rounded-xl border border-gray-200 px-3 py-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm flex-1 min-w-0 basis-64">
+          <canvas ref="pieCanvas" width="32" height="32" class="shrink-0"></canvas>
           <Teleport to="body">
             <div v-if="pieTooltip.show" :style="{ position: 'fixed', left: pieTooltip.x + 'px', top: pieTooltip.y + 'px' }"
                  class="bg-gray-900 text-white rounded-lg shadow-xl px-2.5 py-1.5 text-xs pointer-events-none z-50 whitespace-nowrap">
@@ -169,7 +169,7 @@
       </div>
 
       <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="px-3 py-1.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
           <span class="text-sm text-gray-500 shrink-0">Всего: {{ calls.total }}</span>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <div v-for="item in BLOCK_LEGEND" :key="item.label" class="flex items-center gap-1">
@@ -560,10 +560,18 @@ onUnmounted(() => {
 }
 
 .call-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   align-items: end;
-  gap: 0.75rem;
+  gap: 0.5rem;
+}
+
+.call-filters > div {
+  flex: 1 1 7.5rem;
+}
+
+.call-filters > .call-filter-actions {
+  flex: 0 0 auto;
 }
 
 .call-filters .field-input {
