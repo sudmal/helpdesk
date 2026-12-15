@@ -38,6 +38,15 @@ class PonTransferTest extends TestCase
         $this->assertDatabaseCount('connection_requests', 0);
 
         Sanctum::actingAs($technician);
+        $tv = ServiceType::firstOrCreate(['name' => 'КТВ'], ['color' => '#000000']);
+        $ticket->update(['service_type_id' => $tv->id]);
+        $this->getJson("/api/tickets/{$ticket->id}")->assertOk()->assertJsonPath('can.transfer_to_pon', false);
+        $this->postJson($path)->assertForbidden();
+        $this->assertDatabaseCount('connection_requests', 0);
+        $this->assertSame('new', $ticket->refresh()->status->slug);
+
+        $ticket->update(['service_type_id' => $service->id]);
+        $this->getJson("/api/tickets/{$ticket->id}")->assertOk()->assertJsonPath('can.transfer_to_pon', true);
         $id = $this->postJson($path)->assertOk()->json('connection_request_id');
         $this->postJson($path)->assertOk()->assertJsonPath('connection_request_id', $id);
         $this->assertDatabaseCount('connection_requests', 1);

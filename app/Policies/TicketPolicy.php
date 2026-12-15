@@ -113,6 +113,7 @@ class TicketPolicy
         return $this->view($user, $ticket)
             && $this->close($user, $ticket)->allowed()
             && $ticket->type?->name === 'Ремонт'
+            && $ticket->serviceType?->name === 'Интернет'
             && ($ticket->relationLoaded('act') ? $ticket->act === null : !$ticket->act()->exists());
     }
 
