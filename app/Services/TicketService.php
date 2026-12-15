@@ -100,6 +100,12 @@ class TicketService
 
             \Illuminate\Support\Facades\Gate::forUser($user)->authorize('transferToPon', $source);
 
+            if (!TicketStatus::where('slug', 'to_pon')->where('is_active', true)->where('is_final', true)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'transfer' => 'В настройках должен быть активный финальный статус «Перевод на ПОН».',
+                ]);
+            }
+
             $address = $source->address;
             $phone = $source->phone ?: $address?->phone;
             if (!$address?->territory_id || blank($source->full_address) || !$source->brigade_id
@@ -132,7 +138,7 @@ class TicketService
                 'action' => 'created',
                 'notes' => "Переведено из ремонтной заявки {$source->number}",
             ]);
-            $this->updateStatus($source, 'closed', $user, "Продолжено в заявке {$number}: переключение на PON.");
+            $this->updateStatus($source, 'to_pon', $user, "Продолжено в заявке {$number}: переключение на PON.");
 
             return $connection;
         }, 3);
@@ -149,11 +155,11 @@ class TicketService
         match ($slug) {
             'in_progress'         => $updates['started_at'] = now(),
             'paused'              => $updates['paused_at']  = now(),
-            'closed', 'cancelled' => $updates['closed_at']  = now(),
+            'closed', 'cancelled', 'to_pon' => $updates['closed_at']  = now(),
             default               => null,
         };
 
-        if (in_array($slug, ['closed', 'cancelled'])) {
+        if (in_array($slug, ['closed', 'cancelled', 'to_pon'])) {
             $updates['closed_by'] = $user->id;
         }
 

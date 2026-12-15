@@ -14,6 +14,7 @@ class PonTransferTest extends TestCase
     public function test_technician_can_transfer_a_repair_once_and_close_the_switch_with_a_promotion(): void
     {
         $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        TicketStatus::create(['name' => 'Перевод на ПОН', 'slug' => 'to_pon', 'color' => '#6366f1', 'is_active' => true, 'is_final' => true]);
         $territory = Territory::create(['name' => 'Тест PON']);
         $brigade = Brigade::create(['name' => 'Бригада PON']);
         $brigade->territories()->attach($territory);
@@ -40,7 +41,9 @@ class PonTransferTest extends TestCase
         $id = $this->postJson($path)->assertOk()->json('connection_request_id');
         $this->postJson($path)->assertOk()->assertJsonPath('connection_request_id', $id);
         $this->assertDatabaseCount('connection_requests', 1);
-        $this->assertSame('closed', $ticket->refresh()->status->slug);
+        $this->assertSame('to_pon', $ticket->refresh()->status->slug);
+        $this->assertNotNull($ticket->closed_at);
+        $this->assertSame($technician->id, $ticket->closed_by);
         $connection = ConnectionRequest::findOrFail($id);
         $this->assertSame('switch', $connection->kind);
         $this->assertSame('scheduled', $connection->status);
