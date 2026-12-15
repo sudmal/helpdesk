@@ -35,7 +35,7 @@
     <div v-if="activeTab === 'calls'" class="call-log p-2 sm:p-3 space-y-2">
 
       <TrunkStatusWidget>
-        <button v-if="canManageTelephonyGroups" type="button" class="btn-outline text-sm whitespace-nowrap" @click="openGroups">
+        <button v-if="canManageTelephonyGroups" type="button" class="btn-outline ml-auto text-sm whitespace-nowrap" @click="openGroups">
           Группы и номера
         </button>
       </TrunkStatusWidget>
