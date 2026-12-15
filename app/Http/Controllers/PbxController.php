@@ -1414,6 +1414,7 @@ class PbxController extends Controller
             'duration'   => 'nullable|integer',
             'disposition'=> 'nullable|string|max:20',
             'extension'  => 'nullable|string|max:20',
+            'direction'  => 'nullable|in:incoming,outgoing',
         ]);
 
         if (\App\Models\Call::where('uniqueid', $request->uniqueid)->exists()) {
@@ -1435,6 +1436,9 @@ class PbxController extends Controller
             'disposition'    => $request->input('disposition'),
             'recording_path' => $path,
         ];
+        if ($request->filled('direction')) {
+            $data['direction'] = $request->input('direction');
+        }
 
         // Сначала пытаемся найти уже залоггированный при начале звонка Call (lbphone.sh,
         // см. webhook() выше) и дополнить его -- это тот же звонок. Окно ±10 минут, потому что
@@ -1445,7 +1449,7 @@ class PbxController extends Controller
         // при повторном звонке с того же номера в пределах 10 минут "desc" уводил
         // запись не на тот из двух звонков (обнаружено 2026-12-04 после разового
         // пакетного дозапуска бэклога, см. память project-recording-push-timezone-bug-20261204).
-        $existing = \App\Models\Call::where('phone', $phone)
+        $existing = $request->input('direction') === 'outgoing' ? null : \App\Models\Call::where('phone', $phone)
             ->whereNull('uniqueid')
             ->whereBetween('called_at', [$startedAt->copy()->subMinutes(10), $startedAt->copy()->addMinutes(10)])
             ->orderByRaw('ABS(TIMESTAMPDIFF(SECOND, called_at, ?))', [$startedAt])

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Call;
 use App\Models\IvrLog;
+use App\Models\SystemSetting;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +16,30 @@ class CallLogController extends Controller
     {
         abort_unless($request->user()->hasPermission('calls.view'), 403);
 
+        $filters = $request->validate([
+            'telephony_group' => 'nullable|string|max:40',
+            'extensions' => 'nullable|string|max:400',
+            'direction' => 'nullable|in:incoming,outgoing,unknown',
+        ]);
+
+        $groups = $this->telephonyGroups();
+        $group = collect($groups)->firstWhere('id', $filters['telephony_group'] ?? null);
+        $extensions = preg_split('/[\s,;]+/', $filters['extensions'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+
         $q = Call::with('address')->latest('called_at');
+        if (filled($filters['telephony_group'] ?? null)) {
+            $q->whereIn('operator_ext', array_column($group['members'] ?? [], 'extension'));
+        }
+        if ($extensions) {
+            $q->whereIn('operator_ext', $extensions);
+        }
+        match ($filters['direction'] ?? null) {
+            'incoming' => $q->where(fn ($calls) => $calls->where('direction', 'incoming')
+                ->orWhere(fn ($legacy) => $legacy->whereNull('direction')->whereIn('event', ['incoming', 'queue']))),
+            'outgoing' => $q->where('direction', 'outgoing'),
+            'unknown' => $q->whereNull('direction')->whereNotIn('event', ['incoming', 'queue']),
+            default => null,
+        };
 
         if ($request->filled('phone')) {
             $digits = preg_replace('/\D/', '', $request->phone);
@@ -94,6 +118,11 @@ class CallLogController extends Controller
 
             $filterAction = $request->filled('ivr_action') ? $request->ivr_action : null;
             $callsData->transform(function ($call) use ($ivrMap, $filterAction) {
+                $call->direction ??= in_array($call->event, ['incoming', 'queue'], true) ? 'incoming' : null;
+                if ($call->direction === 'outgoing') {
+                    return $call;
+                }
+
                 $calledAt = Carbon::parse($call->called_at);
                 $logs = $ivrMap->get($call->phone) ?? collect();
                 // Если активен фильтр по action — берём первый совпадающий лог в окне
@@ -125,9 +154,11 @@ class CallLogController extends Controller
         return Inertia::render('Calls/Index', [
             'canViewReports'  => $request->user()->isAdmin() || $request->user()->isHeadSupport() || $request->user()->hasPermission('reports.view'),
             'calls'   => $calls,
+            'telephonyGroups' => $groups,
+            'canManageTelephonyGroups' => $request->user()->can('manage-settings'),
             'stats'   => $stats,
             'filters' => array_merge(
-                $request->only(['phone', 'address', 'matched', 'queue_status', 'ivr_action']),
+                $request->only(['phone', 'address', 'matched', 'queue_status', 'ivr_action', 'telephony_group', 'extensions', 'direction']),
                 ['date_from' => $dateFrom, 'date_to' => $dateTo]
             ),
             'actionLabels'  => IvrLog::$actionLabels,
@@ -135,6 +166,48 @@ class CallLogController extends Controller
             'showSessionIcon' => (bool) \App\Models\SystemSetting::get('calls_show_session_icon', true),
             'canAccessRecordings' => $request->user()->canAccessCallRecordings() || app(\App\Services\LoginThrottleService::class)->isWhitelisted($request->ip()),
         ]);
+    }
+
+    public function updateTelephonyGroups(Request $request)
+    {
+        $this->authorize('manage-settings');
+        $data = $request->validate([
+            'groups' => 'present|array|max:30',
+            'groups.*' => 'required|array:id,name,members',
+            'groups.*.id' => 'required|alpha_dash|max:40|distinct',
+            'groups.*.name' => 'required|string|max:80|distinct:ignore_case',
+            'groups.*.members' => 'present|array|max:100',
+            'groups.*.members.*' => 'required|array:extension,name',
+            'groups.*.members.*.extension' => ['required', 'string', 'regex:/^\d{1,20}$/', 'distinct'],
+            'groups.*.members.*.name' => 'nullable|string|max:100',
+        ]);
+
+        SystemSetting::set('telephony_journal_groups', json_encode($data['groups'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        return back()->with('success', 'Группы журнала звонков сохранены.');
+    }
+
+    private function telephonyGroups(): array
+    {
+        $saved = SystemSetting::get('telephony_journal_groups');
+        if (is_string($saved)) {
+            return json_decode($saved, true, flags: JSON_THROW_ON_ERROR);
+        }
+
+        $groups = [];
+        foreach (config('pbx_queues', []) as $id => $queue) {
+            $extensions = $queue['extensions'];
+            if ($id === 'abonotdel') {
+                $extensions = array_unique([...$extensions, 413]);
+            }
+            $groups[] = [
+                'id' => $id,
+                'name' => $queue['label'],
+                'members' => array_values(array_map(fn ($ext) => ['extension' => (string) $ext, 'name' => null], $extensions)),
+            ];
+        }
+
+        return $groups;
     }
 
     /** Прослушивание записи разговора -- файл лежит на приватном disk 'local',

@@ -36,6 +36,31 @@
 
       <TrunkStatusWidget />
 
+      <button v-if="canManageTelephonyGroups" type="button" class="btn-outline text-sm" @click="openGroups">
+        Группы и номера
+      </button>
+      <Modal v-if="showGroups" title="Группы журнала звонков" size="lg" @close="showGroups = false">
+        <form class="space-y-3" @submit.prevent="saveGroups">
+          <div v-for="(group, index) in groupForm.groups" :key="group.id" class="space-y-2 rounded-lg border p-3">
+            <div class="flex items-center gap-2">
+              <input v-model.trim="group.name" required maxlength="80" class="field-input" aria-label="Название группы" placeholder="Название группы" />
+              <button type="button" class="btn-outline text-sm whitespace-nowrap" @click="groupForm.groups.splice(index, 1)">Удалить группу</button>
+            </div>
+            <div v-for="(member, i) in group.members" :key="i" class="grid grid-cols-[7rem_1fr_auto] items-center gap-2">
+              <input v-model.trim="member.extension" required inputmode="numeric" pattern="[0-9]{1,20}" class="field-input" aria-label="Добавочный" placeholder="Добавочный" />
+              <input v-model.trim="member.name" maxlength="100" class="field-input" aria-label="Имя оператора" placeholder="Имя оператора" />
+              <button type="button" class="btn-outline text-sm" aria-label="Удалить номер" @click="group.members.splice(i, 1)">×</button>
+            </div>
+            <button type="button" class="btn-outline text-sm" @click="group.members.push({ extension: '', name: '' })">Добавить номер</button>
+          </div>
+          <p v-for="(message, field) in groupForm.errors" :key="field" class="text-sm text-red-600">{{ message }}</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn-outline text-sm" @click="addGroup">Добавить группу</button>
+            <button type="submit" class="btn-primary text-sm" :disabled="groupForm.processing">Сохранить</button>
+          </div>
+        </form>
+      </Modal>
+
       <div class="bg-white rounded-xl border border-gray-200 call-filters p-3 sm:p-4 mb-3">
         <div class="min-w-0">
           <label class="block text-xs text-gray-500 mb-1">Телефон</label>
@@ -74,6 +99,24 @@
           <select v-model="f.ivr_action" class="field-input">
             <option value="">Все</option>
             <option v-for="(label, key) in actionLabels" :key="key" :value="key">{{ label }}</option>
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label for="calls-telephony-group" class="block text-xs text-gray-500 mb-1">Группа</label>
+          <select id="calls-telephony-group" v-model="f.telephony_group" class="field-input">
+            <option value="">Все группы</option>
+            <option v-for="group in telephonyGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label for="calls-extensions" class="block text-xs text-gray-500 mb-1">Добавочные через запятую</label>
+          <input id="calls-extensions" v-model="f.extensions" @keydown.enter="apply" class="field-input" placeholder="412, 413" />
+        </div>
+        <div class="min-w-0">
+          <label for="calls-direction" class="block text-xs text-gray-500 mb-1">Направление</label>
+          <select id="calls-direction" v-model="f.direction" class="field-input">
+            <option value="">Все</option>
+            <option v-for="(label, value) in directionLabels" :key="value" :value="value">{{ label }}</option>
           </select>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -158,6 +201,7 @@
                   <td role="cell" class="px-2 py-0.5  text-gray-500">
                     <span class="call-field-label" aria-hidden="true">Время</span>
                     {{ formatDate(c.called_at) }}
+                    <span class="block text-[11px] text-gray-500">{{ directionLabels[c.direction ?? 'unknown'] }}</span>
                     <span v-if="c.recording_path && !canAccessRecordings" class="ml-1 text-gray-400"
                           title="Запись доступна только из доверенной сети"
                           aria-label="Запись доступна только из доверенной сети">🔒</span>
@@ -222,7 +266,8 @@
                   </td>
                   <td role="cell" class="px-2 py-0.5 text-gray-600 font-mono text-xs">
                     <span class="call-field-label" aria-hidden="true">Оператор</span>
-                    {{ c.operator_ext ?? '—' }}</td>
+                    {{ c.operator_ext ?? '—' }}
+                    <span v-if="operatorNames[c.operator_ext]" class="block text-[11px] text-gray-500">{{ operatorNames[c.operator_ext] }}</span></td>
                   <td role="cell" class="px-2 py-0.5 text-gray-700">
                     <span class="call-field-label" aria-hidden="true">Адрес</span>
                     {{ callAddressLabel(c) }}<span v-if="c.apartment" class="text-gray-500">, кв. {{ c.apartment }}</span>
@@ -275,15 +320,18 @@
 
 <script setup>
 import { Save } from 'lucide-vue-next'
-import { ref, reactive, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { router, Head, Link } from '@inertiajs/vue3'
+import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { router, Head, Link, useForm } from '@inertiajs/vue3'
 import Chart from 'chart.js/auto'
 import AppLayout from '@/Components/Layout/AppLayout.vue'
+import Modal from '@/Components/UI/Modal.vue'
 import QueueBoard from '@/Components/Calls/QueueBoard.vue'
 import TrunkStatusWidget from '@/Components/Calls/TrunkStatusWidget.vue'
 
 const props = defineProps({
   calls:         Object,
+  telephonyGroups: { type: Array, default: () => [] },
+  canManageTelephonyGroups: Boolean,
   filters:       Object,
   stats:         Object,
   actionLabels:  { type: Object, default: () => ({}) },
@@ -295,7 +343,30 @@ const props = defineProps({
 
 const TAB_TITLES = { calls: 'Журнал звонков', techsupport: 'Техподдержка', abonotdel: 'Абонотдел' }
 const activeTab = ref('calls')
+const directionLabels = { incoming: 'Входящий', outgoing: 'Исходящий', unknown: 'Не определено' }
+const operatorNames = computed(() => Object.fromEntries(
+  props.telephonyGroups.flatMap(group => group.members.map(member => [member.extension, member.name]))
+))
+const showGroups = ref(false)
+const groupForm = useForm({ groups: [] })
+function openGroups() {
+  groupForm.groups = props.telephonyGroups.map(group => ({ ...group, members: group.members.map(member => ({ ...member })) }))
+  groupForm.clearErrors()
+  showGroups.value = true
+}
+function addGroup() {
+  groupForm.groups.push({ id: crypto.randomUUID(), name: '', members: [] })
+}
+function saveGroups() {
+  groupForm.put(route('calls.telephony-groups.update'), {
+    preserveScroll: true,
+    onSuccess: () => { showGroups.value = false },
+  })
+}
 const f = ref({
+  telephony_group: props.filters?.telephony_group ?? '',
+  extensions: props.filters?.extensions ?? '',
+  direction: props.filters?.direction ?? '',
   phone:        props.filters?.phone        ?? '',
   address:      props.filters?.address      ?? '',
   date_from:    props.filters?.date_from    ?? '',
@@ -322,7 +393,7 @@ function apply() {
   router.get(route('calls.index'), f.value, { preserveState: true })
 }
 function reset() {
-  f.value = { phone: '', address: '', date_from: '', date_to: '', matched: '', queue_status: '' }
+  f.value = { phone: '', address: '', date_from: '', date_to: '', matched: '', queue_status: '', ivr_action: '', telephony_group: '', extensions: '', direction: '' }
   activePeriod.value = null
   apply()
 }
