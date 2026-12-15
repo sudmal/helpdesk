@@ -79,6 +79,65 @@ class TicketService
         });
     }
 
+    public function transferToPon(Ticket $ticket, User $user): \App\Models\ConnectionRequest
+    {
+        return DB::transaction(function () use ($ticket, $user) {
+            $source = Ticket::query()->lockForUpdate()->findOrFail($ticket->id);
+            \Illuminate\Support\Facades\Gate::forUser($user)->authorize('view', $source);
+
+            $existing = $source->ponSwitch()->withTrashed()->first();
+            if ($existing) {
+                if ($existing->trashed()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'transfer' => 'Связанная заявка на переключение удалена.',
+                    ]);
+                }
+
+                \Illuminate\Support\Facades\Gate::forUser($user)->authorize('viewInMobile', $existing);
+
+                return $existing;
+            }
+
+            \Illuminate\Support\Facades\Gate::forUser($user)->authorize('transferToPon', $source);
+
+            $address = $source->address;
+            $phone = $source->phone ?: $address?->phone;
+            if (!$address?->territory_id || blank($source->full_address) || !$source->brigade_id
+                || !$source->service_type_id || blank($phone)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'transfer' => 'Перед переводом укажите адрес с территорией, телефон, бригаду и участок.',
+                ]);
+            }
+
+            $connection = \App\Models\ConnectionRequest::create([
+                'source_ticket_id' => $source->id,
+                'name' => $address->subscriber_name ?: 'Абонент',
+                'phone' => $phone,
+                'address_string' => $source->full_address,
+                'description' => $source->description,
+                'territory_id' => $address->territory_id,
+                'brigade_id' => $source->brigade_id,
+                'service_type_id' => $source->service_type_id,
+                'assigned_to' => $source->assigned_to,
+                'created_by' => $user->id,
+                'kind' => 'switch',
+                'status' => 'scheduled',
+                'scheduled_at' => $source->scheduled_at ?? now(),
+            ]);
+
+            \Illuminate\Support\Facades\Gate::forUser($user)->authorize('viewInMobile', $connection);
+            $number = $connection->assignNumber();
+            $connection->logs()->create([
+                'user_id' => $user->id,
+                'action' => 'created',
+                'notes' => "Переведено из ремонтной заявки {$source->number}",
+            ]);
+            $this->updateStatus($source, 'closed', $user, "Продолжено в заявке {$number}: переключение на PON.");
+
+            return $connection;
+        }, 3);
+    }
+
     public function updateStatus(Ticket $ticket, string $slug, User $user, ?string $comment = null): Ticket
     {
         $newStatus = TicketStatus::where('slug', $slug)->firstOrFail();

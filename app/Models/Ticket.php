@@ -43,6 +43,8 @@ protected $fillable = [
         return implode(', ', $parts);
     }
 
+    public function ponSwitch(): HasOne { return $this->hasOne(ConnectionRequest::class, 'source_ticket_id'); }
+
     // === Relations ===
     public function address(): BelongsTo      { return $this->belongsTo(Address::class); }
     public function serviceType(): BelongsTo  { return $this->belongsTo(\App\Models\ServiceType::class, 'service_type_id'); }

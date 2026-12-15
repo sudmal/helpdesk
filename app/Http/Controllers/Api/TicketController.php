@@ -92,7 +92,7 @@ class TicketController extends Controller
     {
         $this->authorize('view', $ticket);
 
-        $ticket->load(['address.territory', 'type', 'serviceType', 'status', 'brigade', 'assignee', 'closedBy', 'comments.author', 'comments.attachments', 'attachments', 'act']);
+        $ticket->load(['address.territory', 'type', 'serviceType', 'status', 'brigade', 'assignee', 'closedBy', 'comments.author', 'comments.attachments', 'attachments', 'act', 'ponSwitch']);
 
         return response()->json($this->formatOne($ticket));
     }
@@ -164,6 +164,13 @@ class TicketController extends Controller
         }
 
         return response()->json(['attachments' => $stored], 201);
+    }
+
+    public function transferToPon(Request $request, Ticket $ticket): JsonResponse
+    {
+        $connection = $this->ticketService->transferToPon($ticket, $request->user());
+
+        return response()->json(['connection_request_id' => $connection->id, 'number' => $connection->number]);
     }
 
     public function close(Request $request, Ticket $ticket): JsonResponse
@@ -380,7 +387,9 @@ class TicketController extends Controller
                 'name'  => $t->serviceType->name,
                 'color' => $t->serviceType->color,
             ] : null,
+            'pon_switch_id' => $t->relationLoaded('ponSwitch') ? $t->ponSwitch?->id : null,
             'can' => [
+                'transfer_to_pon' => $t->relationLoaded('ponSwitch') && (auth()->user()?->can('transferToPon', $t) ?? false),
                 'reopen' => auth()->user()?->can('update', $t) ?? false,
             ],
             'status'  => [

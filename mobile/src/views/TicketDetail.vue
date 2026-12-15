@@ -88,6 +88,14 @@
       </div>
 
       <!-- Действия -->
+      <button v-if="ticket.can?.transfer_to_pon && !ticket.pon_switch_id" @click="transferToPon"
+              :disabled="transferring" class="w-full h-11 rounded-lg bg-blue-600 text-white disabled:opacity-50">
+        Перевести на PON
+      </button>
+      <RouterLink v-if="ticket.pon_switch_id" :to="{ name: 'connection-detail', params: { id: ticket.pon_switch_id } }"
+                  class="block text-blue-400">Открыть переключение на PON</RouterLink>
+      <p v-if="transferError" class="text-[#F87171] text-xs">{{ transferError }}</p>
+
       <div v-if="!ticket.status?.is_final" class="flex gap-2">
         <button @click="openCloseModal" class="flex-1 h-11 rounded-lg text-white text-sm font-medium" style="background:#10B981">
           Закрыть
@@ -268,6 +276,23 @@ const rescheduleModal = ref(false)
 const rescheduleAt = ref('')
 const rescheduleComment = ref('')
 const rescheduling = ref(false)
+const transferring = ref(false)
+const transferError = ref('')
+async function transferToPon() {
+  if (transferring.value || !confirm('Закрыть ремонтную заявку и открыть переключение на PON?')) return
+  transferring.value = true
+  transferError.value = ''
+  try {
+    const { data } = await api.post('/tickets/' + route.params.id + '/transfer-to-pon')
+    await router.replace({ name: 'connection-detail', params: { id: data.connection_request_id } })
+  } catch (error) {
+    transferError.value = error.response?.data?.errors?.transfer?.[0]
+      ?? error.response?.data?.message ?? 'Не удалось перевести заявку. Проверьте подключение к сети.'
+  } finally {
+    transferring.value = false
+  }
+}
+
 const reopening = ref(false)
 const reopenError = ref('')
 

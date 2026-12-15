@@ -108,6 +108,14 @@ class TicketPolicy
             || $user->hasPermission('tickets.pause');
     }
 
+    public function transferToPon(User $user, Ticket $ticket): bool
+    {
+        return $this->view($user, $ticket)
+            && $this->close($user, $ticket)->allowed()
+            && $ticket->type?->name === 'Ремонт'
+            && ($ticket->relationLoaded('act') ? $ticket->act === null : !$ticket->act()->exists());
+    }
+
     /** Закрыть */
     public function close(User $user, Ticket $ticket): Response
     {

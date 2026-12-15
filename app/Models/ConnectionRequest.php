@@ -13,7 +13,7 @@ class ConnectionRequest extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'number',
+        'number', 'source_ticket_id',
         'name', 'phone', 'address_string', 'description',
         'status', 'scheduled_at', 'notes', 'act_number',
         'assigned_to', 'created_by', 'source', 'referral_source', 'territory_id', 'brigade_id', 'service_type_id', 'kind', 'needs_callback',

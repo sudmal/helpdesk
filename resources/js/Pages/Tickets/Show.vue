@@ -19,6 +19,12 @@
                 @click="showPostponeModal = true"
                 class="btn-outline text-sm" title="Перенести">📅</button>
 
+        <button v-if="canTransferToPon && !ponSwitch" type="button" class="btn-outline text-sm"
+                :disabled="transferForm.processing" @click="transferToPon">Перевести на PON</button>
+        <a v-if="ponSwitch" :href="route('connection-requests.index', { open: ponSwitch.id })"
+           class="btn-outline text-sm">Переключение {{ ponSwitch.number }}</a>
+        <span v-if="transferForm.errors.transfer" class="text-sm text-red-600">{{ transferForm.errors.transfer }}</span>
+
         <button v-if="canClose && !ticket.status.is_final"
                 @click="showCloseModal = true"
                 class="btn-sm bg-green-600 hover:bg-green-700 text-white" title="Закрыть">✓</button>
@@ -616,6 +622,7 @@ const props = defineProps({
   blockedLabels: { type: Object, default: () => ({}) },
   materialsCatalog: { type: Array, default: () => [] },
   promotions: { type: Array, default: () => [] },
+  canTransferToPon: Boolean, ponSwitch: Object,
   canEdit: Boolean, canAssign: Boolean, canClose: Boolean, canCancel: Boolean, canComment: Boolean, canDelete: Boolean,
   canStart: Boolean, canPause: Boolean, canPostpone: Boolean,
   ticketTypes: { type: Array, default: () => [] },
@@ -744,6 +751,13 @@ function actionLabel(h) {
 }
 
 // Actions
+const transferForm = useForm({})
+function transferToPon() {
+  if (confirm('Закрыть ремонтную заявку и открыть переключение на PON?')) {
+    transferForm.post(route('tickets.transfer-to-pon', props.ticket.id))
+  }
+}
+
 function doAction(action) {
   router.post(route(`tickets.${action}`, props.ticket.id))
 }

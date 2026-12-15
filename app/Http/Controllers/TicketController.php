@@ -292,6 +292,8 @@ class TicketController extends Controller
             'canEdit'        => auth()->user()->can('update', $ticket),
             'canAssign'      => auth()->user()->can('assign', $ticket),
             'canClose'       => auth()->user()->can('close', $ticket),
+            'canTransferToPon' => auth()->user()->can('transferToPon', $ticket),
+            'ponSwitch'      => $ticket->ponSwitch?->only(['id', 'number']),
             'canCancel'      => auth()->user()->can('cancel', $ticket),
             'canComment'     => auth()->user()->can('comment', $ticket),
             'canDelete'      => auth()->user()->can('delete', $ticket),
@@ -395,6 +397,14 @@ class TicketController extends Controller
         $this->authorize('pause', $ticket);
         $this->ticketService->updateStatus($ticket, 'paused', auth()->user(), $request->comment);
         return back()->with('success', 'Заявка приостановлена');
+    }
+
+    public function transferToPon(Request $request, Ticket $ticket): \Illuminate\Http\RedirectResponse
+    {
+        $connection = $this->ticketService->transferToPon($ticket, $request->user());
+
+        return redirect()->route('connection-requests.index', ['open' => $connection->id])
+            ->with('success', 'Ремонтная заявка переведена на переключение на PON.');
     }
 
     public function close(Request $request, Ticket $ticket): \Illuminate\Http\RedirectResponse
