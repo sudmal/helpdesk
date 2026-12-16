@@ -50,6 +50,9 @@ class PonTransferTest extends TestCase
         $id = $this->postJson($path)->assertOk()->json('connection_request_id');
         $this->postJson($path)->assertOk()->assertJsonPath('connection_request_id', $id);
         $this->assertDatabaseCount('connection_requests', 1);
+        $this->assertSoftDeleted($ticket);
+        $this->getJson("/api/tickets/{$ticket->id}")->assertNotFound();
+        $this->postJson("/api/tickets/{$ticket->id}/reopen")->assertNotFound();
         $this->assertSame('to_pon', $ticket->refresh()->status->slug);
         $this->assertNotNull($ticket->closed_at);
         $this->assertSame($technician->id, $ticket->closed_by);

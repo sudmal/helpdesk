@@ -76,7 +76,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/{ticket}/reopen',   [TicketController::class, 'reopen'])->name('reopen');
         Route::post('/{ticket}/postpone', [TicketController::class, 'postpone'])->name('postpone');
         Route::post('/{ticket}/assign',  [TicketController::class, 'assign'])->name('assign');
-        Route::post('/{ticket}/transfer-to-pon', [TicketController::class, 'transferToPon'])->name('transfer-to-pon');
+        Route::post('/{ticket}/transfer-to-pon', [TicketController::class, 'transferToPon'])->withTrashed()->name('transfer-to-pon');
         Route::post('/{ticket}/update-type', [TicketController::class, 'updateType'])->name('update-type');
 
         Route::post('/{ticket}/comments',[TicketController::class, 'addComment'])->name('comment');

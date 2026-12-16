@@ -49,7 +49,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/tickets',                         [TicketController::class, 'index']);
     Route::get('/tickets/{ticket}',                [TicketController::class, 'show']);
     Route::post('/tickets/{ticket}/comments',      [TicketController::class, 'addComment']);
-    Route::post('/tickets/{ticket}/transfer-to-pon', [TicketController::class, 'transferToPon']);
+    Route::post('/tickets/{ticket}/transfer-to-pon', [TicketController::class, 'transferToPon'])->withTrashed();
     Route::post('/tickets/{ticket}/close',         [TicketController::class, 'close']);
     Route::post('/tickets/{ticket}/attachments',   [TicketController::class, 'addAttachment']);
     Route::post('/tickets/{ticket}/reopen',        [TicketController::class, 'reopen']);

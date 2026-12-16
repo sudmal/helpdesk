@@ -82,7 +82,8 @@ class TicketService
     public function transferToPon(Ticket $ticket, User $user): \App\Models\ConnectionRequest
     {
         return DB::transaction(function () use ($ticket, $user) {
-            $source = Ticket::query()->lockForUpdate()->findOrFail($ticket->id);
+            $source = Ticket::withTrashed()->lockForUpdate()->findOrFail($ticket->id);
+            abort_if($source->trashed() && !$source->ponSwitch()->withTrashed()->exists(), 404);
             \Illuminate\Support\Facades\Gate::forUser($user)->authorize('view', $source);
 
             $existing = $source->ponSwitch()->withTrashed()->first();
@@ -139,6 +140,8 @@ class TicketService
                 'notes' => "Переведено из ремонтной заявки {$source->number}",
             ]);
             $this->updateStatus($source, 'to_pon', $user, "Продолжено в заявке {$number}: переключение на PON.");
+
+            $source->delete();
 
             return $connection;
         }, 3);
