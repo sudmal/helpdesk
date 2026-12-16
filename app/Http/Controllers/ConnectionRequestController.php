@@ -127,10 +127,13 @@ class ConnectionRequestController extends Controller
         }
         if ($request->filled('search')) {
             $s = '%' . $request->search . '%';
-            $query->where(function ($q) use ($s) {
+            $addressParts = preg_split('/[\s,]+/u', trim($request->search), -1, PREG_SPLIT_NO_EMPTY);
+            $addressPattern = $addressParts ? '%' . implode('%', $addressParts) . '%' : $s;
+            $query->where(function ($q) use ($s, $addressPattern) {
                 $q->where('name', 'like', $s)
                   ->orWhere('phone', 'like', $s)
-                  ->orWhere('address_string', 'like', $s);
+                  ->orWhere('number', 'like', $s)
+                  ->orWhere('address_string', 'like', $addressPattern);
             });
         }
 
