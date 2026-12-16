@@ -6,7 +6,7 @@ use App\Models\{TicketType, TicketStatus, User, Role, Department, Territory, Ser
 use App\Console\Commands\{SendDailySummary, SendEveningReport};
 use App\Services\HealthReportService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Hash, Artisan};
+use Illuminate\Support\Facades\{Hash, Artisan, DB};
 use Inertia\Inertia;
 
 class SettingsController extends Controller
@@ -133,6 +133,7 @@ class SettingsController extends Controller
                 'login' => config('lanbilling.login'),
             ],
             'generalSettings'  => [
+                'whitelist' => app(\App\Services\LoginThrottleService::class)->getWhitelistRaw(),
                 'work_hours_start'      => SystemSetting::get('work_hours_start', '09:00'),
                 'work_hours_end'        => SystemSetting::get('work_hours_end', '17:00'),
                 'schedule_step_minutes' => SystemSetting::get('schedule_step_minutes', 30),
@@ -465,6 +466,7 @@ class SettingsController extends Controller
         }
 
         $data = $request->validate([
+            'whitelist'             => 'sometimes|nullable|string|max:2000',
             'work_hours_start'      => 'required|date_format:H:i',
             'work_hours_end'        => 'required|date_format:H:i',
             'schedule_step_minutes' => 'required|integer|in:15,30,60',
@@ -477,19 +479,31 @@ class SettingsController extends Controller
             'user_inactivity_days'   => 'sometimes|required|integer|min:1|max:365',
         ]);
 
-        SystemSetting::set('lanbilling_enabled', $request->boolean('lanbilling_enabled'));
-        SystemSetting::set('work_hours_start',      $data['work_hours_start']);
-        SystemSetting::set('work_hours_end',        $data['work_hours_end']);
-        SystemSetting::set('schedule_step_minutes', $data['schedule_step_minutes']);
-        SystemSetting::set('attachment_ttl_days',   $data['attachment_ttl_days']);
-        SystemSetting::set('work_days',             implode(',', $data['work_days']));
-        SystemSetting::set('login_captcha_attempts', $data['login_captcha_attempts']);
-        SystemSetting::set('login_block_attempts',   $data['login_block_attempts']);
-        SystemSetting::set('login_block_minutes',    $data['login_block_minutes']);
-        if (array_key_exists('user_inactivity_days', $data)) {
-            SystemSetting::set('user_inactivity_days', $data['user_inactivity_days']);
-        }
-        SystemSetting::set('calls_show_session_icon', $request->boolean('calls_show_session_icon'));
+        $whitelist = array_key_exists('whitelist', $data)
+            ? $this->normalizeSecurityWhitelist($data['whitelist'])
+            : null;
+
+        DB::transaction(function () use ($request, $data, $whitelist) {
+            if ($request->has('lanbilling_enabled')) {
+                SystemSetting::set('lanbilling_enabled', $request->boolean('lanbilling_enabled'));
+            }
+            SystemSetting::set('work_hours_start',      $data['work_hours_start']);
+            SystemSetting::set('work_hours_end',        $data['work_hours_end']);
+            SystemSetting::set('schedule_step_minutes', $data['schedule_step_minutes']);
+            SystemSetting::set('attachment_ttl_days',   $data['attachment_ttl_days']);
+            SystemSetting::set('work_days',             implode(',', $data['work_days']));
+            SystemSetting::set('login_captcha_attempts', $data['login_captcha_attempts']);
+            SystemSetting::set('login_block_attempts',   $data['login_block_attempts']);
+            SystemSetting::set('login_block_minutes',    $data['login_block_minutes']);
+            if (array_key_exists('user_inactivity_days', $data)) {
+                SystemSetting::set('user_inactivity_days', $data['user_inactivity_days']);
+            }
+            SystemSetting::set('calls_show_session_icon', $request->boolean('calls_show_session_icon'));
+
+            if ($whitelist !== null) {
+                SystemSetting::set('login_ip_whitelist', $whitelist);
+            }
+        });
 
         return back()->with('success', 'Настройки сохранены');
     }
@@ -609,18 +623,26 @@ class SettingsController extends Controller
         $this->authorize('manage-settings');
         $data = $request->validate(['whitelist' => 'nullable|string|max:2000']);
 
+        $whitelist = $this->normalizeSecurityWhitelist($data['whitelist'] ?? null);
+        SystemSetting::set('login_ip_whitelist', $whitelist);
+
+        return response()->json(['ok' => true, 'whitelist' => app(\App\Services\LoginThrottleService::class)->getWhitelistRaw()]);
+    }
+
+    private function normalizeSecurityWhitelist(?string $value): string
+    {
         $throttle = app(\App\Services\LoginThrottleService::class);
-        $lines = preg_split('/[\s,]+/', trim($data['whitelist'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+        $lines = preg_split('/[\s,]+/', trim($value ?? ''), -1, PREG_SPLIT_NO_EMPTY);
 
         foreach ($lines as $cidr) {
             if (!$throttle->isValidCidr($cidr)) {
-                return response()->json(['message' => "Некорректный CIDR/IP: {$cidr}"], 422);
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'whitelist' => "Некорректный CIDR/IP: {$cidr}",
+                ]);
             }
         }
 
-        \App\Models\SystemSetting::set('login_ip_whitelist', implode("\n", $lines));
-
-        return response()->json(['ok' => true, 'whitelist' => $throttle->getWhitelistRaw()]);
+        return implode("\n", $lines);
     }
 
     // ── Здоровье сервера ──────────────────────────────────────────────

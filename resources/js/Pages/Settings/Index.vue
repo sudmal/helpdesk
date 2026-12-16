@@ -197,26 +197,17 @@
             от роли, и другие операции с проверкой доверенной сети — по одному CIDR или IP на
             строку (или через запятую). Например: <code class="font-mono">192.168.1.0/24</code>.
           </p>
-          <textarea v-model="securityModal.whitelistDraft" rows="6"
+          <textarea v-model="generalForm.whitelist" rows="6"
                     class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono resize-none
                            focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     placeholder="193.233.140.0/22&#10;212.66.43.0/24&#10;10.0.0.0/8"></textarea>
-          <p v-if="securityModal.whitelistError" class="text-xs text-red-600 mt-1">{{ securityModal.whitelistError }}</p>
-          <div class="flex justify-end gap-2 mt-2">
-            <button type="button" @click="securityModal.whitelistDraft = securityModal.data?.whitelist ?? ''"
-                    class="px-3 py-1.5 text-sm border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600">
-              Отменить изменения
-            </button>
-            <button type="button" @click="saveWhitelist"
-                    :disabled="securityModal.whitelistSaving"
-                    class="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium disabled:opacity-50">
-              {{ securityModal.whitelistSaving ? 'Сохранение...' : 'Сохранить' }}
-            </button>
-          </div>
+          <p v-if="generalForm.errors.whitelist" class="text-xs text-red-600 mt-1">{{ generalForm.errors.whitelist }}</p>
         </div>
 
         <div class="pt-2">
-          <button class="btn-primary text-sm">Сохранить настройки</button>
+          <button type="submit" class="btn-primary text-sm" :disabled="generalForm.processing">
+            {{ generalForm.processing ? 'Сохранение…' : 'Сохранить' }}
+          </button>
         </div>
         <p v-if="generalSaved" class="text-sm text-green-600">✓ Настройки сохранены</p>
       </form>
@@ -1821,6 +1812,7 @@ const weekDays = [
 ]
 const generalSaved = ref(false)
 const generalForm = useForm({
+  whitelist: props.generalSettings.whitelist ?? '',
   user_inactivity_days:    props.generalSettings?.user_inactivity_days ?? 10,
   work_hours_start:      props.generalSettings?.work_hours_start ?? '09:00',
   work_hours_end:        props.generalSettings?.work_hours_end ?? '17:00',
@@ -1834,8 +1826,16 @@ const generalForm = useForm({
 })
 
 function saveGeneral() {
-  generalForm.put(route('settings.general.update'), {
-    onSuccess: () => { generalSaved.value = true; setTimeout(() => generalSaved.value = false, 3000) }
+  generalSaved.value = false
+  generalForm.transform(({ whitelist, ...settings }) =>
+    whitelist === props.generalSettings.whitelist ? settings : { ...settings, whitelist }
+  ).put(route('settings.general.update'), {
+    preserveScroll: true,
+    onSuccess: () => {
+      generalForm.whitelist = props.generalSettings.whitelist ?? ''
+      generalSaved.value = true
+      setTimeout(() => generalSaved.value = false, 3000)
+    },
   })
 }
 
@@ -2020,7 +2020,6 @@ async function loadHealth() {
 
 watch(activeTab, (tab) => {
   if (tab === 'health' && !health.value.data) loadHealth()
-  if (tab === 'general' && !securityModal.value.data) loadSecurityData()
 })
 
 function diskBarClass(pct) {
@@ -2202,7 +2201,6 @@ function fmtLoad(value) {
 
 const securityModal = ref({
   show: false, tab: 'blocked', loading: false, data: null,
-  whitelistDraft: '', whitelistSaving: false, whitelistError: '',
 })
 
 async function loadSecurityData() {
@@ -2210,8 +2208,6 @@ async function loadSecurityData() {
   try {
     const { data } = await axios.get(route('settings.security.data'))
     securityModal.value.data = data
-    securityModal.value.whitelistDraft = data.whitelist
-    securityModal.value.whitelistError = ''
   } catch (e) {
     console.error('Security data load failed', e)
   } finally {
@@ -2222,22 +2218,6 @@ async function loadSecurityData() {
 async function openSecurityModal() {
   securityModal.value.show = true
   if (!securityModal.value.data) await loadSecurityData()
-}
-
-async function saveWhitelist() {
-  securityModal.value.whitelistSaving = true
-  securityModal.value.whitelistError  = ''
-  try {
-    const { data } = await axios.post(route('settings.security.whitelist.update'), {
-      whitelist: securityModal.value.whitelistDraft,
-    })
-    securityModal.value.data.whitelist = data.whitelist
-    securityModal.value.whitelistDraft = data.whitelist
-  } catch (e) {
-    securityModal.value.whitelistError = e.response?.data?.message ?? 'Ошибка сохранения'
-  } finally {
-    securityModal.value.whitelistSaving = false
-  }
 }
 
 async function unblockIp(ip) {
