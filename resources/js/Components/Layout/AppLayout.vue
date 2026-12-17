@@ -22,7 +22,7 @@
 
       <!-- Topbar: 3 колонки (слева/заголовок по центру/справа), чтобы заголовок
            оставался по центру независимо от того, сколько кнопок слева и справа -->
-      <header class="print:hidden h-11 bg-white border-b border-slate-200 shadow-sm shrink-0 grid grid-cols-[1fr_auto_1fr] items-center px-3 gap-2">
+      <header class="print:hidden min-h-11 bg-white border-b border-slate-200 shadow-sm shrink-0 grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-3 py-1 gap-x-2 gap-y-1">
         <div class="flex items-center gap-2 min-w-0">
           <!-- Бургер для мобильного -->
           <button @click="sidebarOpen = !sidebarOpen"
@@ -47,9 +47,13 @@
 
         <h1 class="text-sm font-semibold text-gray-800 truncate text-center">{{ title }}</h1>
 
-        <div class="flex items-center gap-1.5 shrink-0 justify-self-end">
-          <slot name="actions" />
-          <PushNotifications />
+        <div class="contents md:flex md:items-center md:justify-end md:gap-1.5 md:min-w-0">
+          <div v-if="$slots.actions" class="col-span-3 row-start-2 flex min-w-0 flex-wrap items-center gap-1.5">
+            <slot name="actions" />
+          </div>
+          <div class="col-start-3 row-start-1 justify-self-end shrink-0">
+            <PushNotifications />
+          </div>
         </div>
       </header>
 
