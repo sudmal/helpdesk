@@ -226,7 +226,7 @@ const allTickets = computed(() => [
 ])
 
 const serviceTypes = computed(() =>
-  [...new Set(allTickets.value.map((t) => t.service_type?.name).filter(Boolean))].sort()
+  [...new Set([settings.serviceTypeFilter, ...allTickets.value.map((t) => t.service_type?.name)].filter(Boolean))].sort()
 )
 
 // Список территорий для фильтра -- считается на клиенте из уже загруженных

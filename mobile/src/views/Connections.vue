@@ -22,6 +22,14 @@
          Отклонённые и "невозможные" заявки в приложении не показываются
          вовсе -- это территория оператора на портале, см. память проекта,
          project-connection-feasibility. -->
+    <div class="shrink-0 px-3 pb-2" style="background:#1D4ED8">
+      <select v-model="settings.serviceTypeFilter" aria-label="Участок"
+              class="bg-[#1E1E1E] text-white text-sm rounded-lg px-2 py-1.5 max-w-full border-none">
+        <option value="">Все участки</option>
+        <option v-for="name in serviceTypes" :key="name" :value="name">{{ name }}</option>
+      </select>
+    </div>
+
     <div class="shrink-0 flex" style="background:#1D4ED8">
       <button v-for="tab in tabs" :key="tab.key" @click="activeTab = tab.key"
               class="flex-1 py-2.5 text-sm font-medium border-b-2 transition-colors"
@@ -59,6 +67,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '../api'
+import { settings } from '../store/settings'
 import PullToRefresh from '../components/PullToRefresh.vue'
 import ConnectionCard from '../components/ConnectionCard.vue'
 
@@ -76,6 +85,10 @@ const loading = ref(false)
 const hasLoadedOnce = ref(false)
 const lastSyncLabel = ref('Ещё не синхронизировано')
 const activeTab = ref('approved')
+const serviceTypes = computed(() => [...new Set([
+  settings.serviceTypeFilter,
+  ...items.value.map((item) => item.service_type?.name),
+].filter(Boolean))].sort())
 
 // Видимые монтажнику заявки: rejected и feasibility=impossible исчезают
 // сразу (дальше это только портал/оператор), закрытые -- в течение окна
@@ -83,6 +96,7 @@ const activeTab = ref('approved')
 const visibleItems = computed(() => {
   const cutoff = Date.now() - CLOSED_RETENTION_HOURS * 3600 * 1000
   return items.value.filter((r) => {
+    if (settings.serviceTypeFilter && r.service_type?.name !== settings.serviceTypeFilter) return false
     if (r.status === 'rejected') return false
     if (r.feasibility === 'impossible') return false
     if (r.status === 'closed') {
