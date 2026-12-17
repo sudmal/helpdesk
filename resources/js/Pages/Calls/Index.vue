@@ -616,6 +616,10 @@ onUnmounted(() => {
   height: 2rem;
 }
 
+.call-audio::-webkit-media-controls-panel {
+  background-color: transparent;
+}
+
 @container (max-width: 62rem) {
   .call-table,
   .call-table tbody {
