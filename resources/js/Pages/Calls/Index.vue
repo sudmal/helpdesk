@@ -616,6 +616,7 @@ onUnmounted(() => {
   height: 2rem;
 }
 
+.call-audio::-webkit-media-controls-enclosure,
 .call-audio::-webkit-media-controls-panel {
   background-color: transparent;
 }
