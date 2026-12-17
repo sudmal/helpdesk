@@ -123,19 +123,21 @@ class DashboardController extends Controller
         // хотя в самом списке дня (mergedTodayItems) они есть. Фильтр 1:1
         // с $scheduledConnections ниже (без service_type -- список подключений
         // тоже не скоупится переключателем участка).
-        $scheduledConnectionsByTerritory = ConnectionRequest::where('status', 'scheduled')
+        $dayConnectionsByTerritory = ConnectionRequest::whereIn('status', ['scheduled', 'closed'])
             ->whereDate('scheduled_at', $date)
             ->whereIn('territory_id', $userTerritories->pluck('id'))
-            ->selectRaw('territory_id, COUNT(*) as cnt')
+            ->selectRaw("territory_id, SUM(status = 'scheduled') as open_count, SUM(status = 'closed') as closed_count")
             ->groupBy('territory_id')
-            ->pluck('cnt', 'territory_id');
+            ->get()
+            ->keyBy('territory_id');
 
         $territoriesWithCounts = $userTerritories->map(fn($t) => [
             'id'            => $t->id,
             'name'          => $t->name,
             'open_count'    => (int)($territoryStats[$t->id]->open_count   ?? 0)
-                             + (int)($scheduledConnectionsByTerritory[$t->id] ?? 0),
-            'closed_count'  => (int)($territoryStats[$t->id]->closed_count ?? 0),
+                             + (int)($dayConnectionsByTerritory[$t->id]->open_count ?? 0),
+            'closed_count'  => (int)($territoryStats[$t->id]->closed_count ?? 0)
+                             + (int)($dayConnectionsByTerritory[$t->id]->closed_count ?? 0),
             'overdue_count' => (int)($overdueByTerritory[$t->id]->cnt ?? 0)
                              + (int)($overdueConnectionsByTerritory[$t->id] ?? 0),
         ]);
@@ -157,12 +159,12 @@ class DashboardController extends Controller
         // наведении, description/last_comment (см. модель ConnectionRequest)
         // подтягивают description заявки и последний комментарий из истории.
         $scheduledConnections = ConnectionRequest::with(['territory', 'serviceType', 'logs:id,connection_request_id,notes,created_at'])
-            ->where('status', 'scheduled')
+            ->whereIn('status', $onlyOpen ? ['scheduled'] : ['scheduled', 'closed'])
             ->whereDate('scheduled_at', $date)
             ->when($territory,  fn($q) => $q->where('territory_id', $territory))
             ->when(!$territory, fn($q) => $q->whereIn('territory_id', $userTerritories->pluck('id')))
             ->orderBy('scheduled_at')
-            ->get(['id', 'number', 'name', 'phone', 'address_string', 'description', 'scheduled_at', 'territory_id', 'service_type_id']);
+            ->get(['id', 'number', 'name', 'phone', 'address_string', 'description', 'scheduled_at', 'territory_id', 'service_type_id', 'status']);
 
         // То же самое, но для просроченных (дата подключения уже в прошлом,
         // статус всё ещё scheduled) -- сливается на фронте с overdue.
