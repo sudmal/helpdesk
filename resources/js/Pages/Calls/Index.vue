@@ -269,12 +269,25 @@
                     {{ c.operator_ext ?? '—' }}
                     <span v-if="operatorNames[c.operator_ext]" class="block text-[11px] text-gray-500">{{ operatorNames[c.operator_ext] }}</span></td>
                   <td role="cell" class="px-2 py-0.5 text-gray-700">
-                    <span class="call-field-label" aria-hidden="true">Адрес</span>
-                    {{ callAddressLabel(c) }}<span v-if="c.apartment" class="text-gray-500">, кв. {{ c.apartment }}</span>
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="min-w-0">
+                        <span class="call-field-label" aria-hidden="true">Адрес</span>
+                        {{ callAddressLabel(c) }}<span v-if="c.apartment" class="text-gray-500">, кв. {{ c.apartment }}</span>
+                      </span>
+                      <button v-if="c.recording_path && canAccessRecordings"
+                              type="button"
+                              class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-blue-600 hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+                              :title="expandedRecordings.has(c.id) ? 'Свернуть запись' : 'Развернуть запись'"
+                              :aria-label="expandedRecordings.has(c.id) ? 'Свернуть запись' : 'Развернуть запись'"
+                              :aria-expanded="expandedRecordings.has(c.id)"
+                              @click="toggleRecording(c.id)">
+                        <ChevronRight class="h-4 w-4 transition-transform" :class="{ 'rotate-90': expandedRecordings.has(c.id) }" aria-hidden="true" />
+                      </button>
+                    </div>
                   </td>
 
                 </tr>
-                <tr v-if="c.recording_path && canAccessRecordings" role="row" class="call-recording-row"
+                <tr v-if="c.recording_path && canAccessRecordings && expandedRecordings.has(c.id)" role="row" class="call-recording-row"
                     :class="{ 'call-row-striped': index % 2 === 1 }">
                   <td role="cell" colspan="11" aria-label="Запись звонка">
 
@@ -319,7 +332,7 @@
 </template>
 
 <script setup>
-import { Save } from 'lucide-vue-next'
+import { ChevronRight, Save } from 'lucide-vue-next'
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { router, Head, Link, useForm } from '@inertiajs/vue3'
 import Chart from 'chart.js/auto'
@@ -343,6 +356,16 @@ const props = defineProps({
 
 const TAB_TITLES = { calls: 'Журнал звонков', techsupport: 'Техподдержка', abonotdel: 'Абонотдел' }
 const activeTab = ref('calls')
+const expandedRecordings = reactive(new Set())
+
+function toggleRecording(id) {
+  if (expandedRecordings.has(id)) {
+    expandedRecordings.delete(id)
+  } else {
+    expandedRecordings.add(id)
+  }
+}
+
 const directionLabels = { incoming: 'Входящий', outgoing: 'Исходящий', unknown: 'Не определено' }
 const operatorNames = computed(() => Object.fromEntries(
   props.telephonyGroups.flatMap(group => group.members.map(member => [member.extension, member.name]))
