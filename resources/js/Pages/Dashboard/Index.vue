@@ -171,8 +171,8 @@
             <span class="font-medium tabular-nums text-gray-700">{{ formatTime(c.scheduled_at) }}</span>
             <span v-if="c.number" class="font-mono text-blue-600 font-medium">{{ c.number }}</span>
             <span class="flex-1"></span>
-            <span class="text-xs font-medium text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">Подключение</span>
             <span v-if="c.status === 'closed'" class="text-xs font-medium text-green-700 bg-green-100 px-1.5 py-0.5 rounded whitespace-nowrap">Выполнено</span>
+            <span v-else class="text-xs font-medium text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">Подключение</span>
           </div>
           <p class="font-medium text-gray-800 text-sm mt-1 leading-snug">{{ c.address_string }}</p>
           <p class="text-blue-700 text-xs mt-0.5">{{ c.name }}</p>
@@ -323,8 +323,8 @@
               </td>
               <td class="px-2 py-0.5 hidden lg:table-cell text-gray-600 text-xs whitespace-nowrap">{{ c.phone ?? '—' }}</td>
               <td class="px-2 py-0.5 overflow-hidden">
-                <span class="text-xs font-medium text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded whitespace-nowrap">🔌 Подключение</span>
                 <span v-if="c.status === 'closed'" class="text-xs font-medium text-green-700 bg-green-100 px-1.5 py-0.5 rounded whitespace-nowrap">Выполнено</span>
+                <span v-else class="text-xs font-medium text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded whitespace-nowrap">🔌 Подключение</span>
               </td>
               <td class="px-2 py-0.5"></td>
               <td class="px-2 pr-1 py-0.5"></td>

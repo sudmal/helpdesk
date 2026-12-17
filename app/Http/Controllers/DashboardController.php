@@ -110,6 +110,7 @@ class DashboardController extends Controller
         // дата подключения уже в прошлом. territory_id лежит прямо на записи (не
         // через address, как у Ticket), поэтому запрос проще, чем у тикетов выше.
         $overdueConnectionsByTerritory = ConnectionRequest::where('status', 'scheduled')
+            ->when($serviceType, fn($q) => $q->where('service_type_id', $serviceType))
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<', $overdueThreshold)
             ->whereIn('territory_id', $userTerritories->pluck('id'))
@@ -117,13 +118,9 @@ class DashboardController extends Controller
             ->groupBy('territory_id')
             ->pluck('cnt', 'territory_id');
 
-        // Назначенные на выбранную дату заявки на подключение -- в счётчик
-        // "Ожидают" (open_count) вкладки территории. Раньше вкладки считали
-        // только tickets, и назначенные подключения на них не отражались,
-        // хотя в самом списке дня (mergedTodayItems) они есть. Фильтр 1:1
-        // с $scheduledConnections ниже (без service_type -- список подключений
-        // тоже не скоупится переключателем участка).
+        // Счётчики подключений за выбранную дату по каждой территории.
         $dayConnectionsByTerritory = ConnectionRequest::whereIn('status', ['scheduled', 'closed'])
+            ->when($serviceType, fn($q) => $q->where('service_type_id', $serviceType))
             ->whereDate('scheduled_at', $date)
             ->whereIn('territory_id', $userTerritories->pluck('id'))
             ->selectRaw("territory_id, SUM(status = 'scheduled') as open_count, SUM(status = 'closed') as closed_count")
@@ -159,6 +156,7 @@ class DashboardController extends Controller
         // наведении, description/last_comment (см. модель ConnectionRequest)
         // подтягивают description заявки и последний комментарий из истории.
         $scheduledConnections = ConnectionRequest::with(['territory', 'serviceType', 'logs:id,connection_request_id,notes,created_at'])
+            ->when($serviceType, fn($q) => $q->where('service_type_id', $serviceType))
             ->whereIn('status', $onlyOpen ? ['scheduled'] : ['scheduled', 'closed'])
             ->whereDate('scheduled_at', $date)
             ->when($territory,  fn($q) => $q->where('territory_id', $territory))
@@ -169,6 +167,7 @@ class DashboardController extends Controller
         // То же самое, но для просроченных (дата подключения уже в прошлом,
         // статус всё ещё scheduled) -- сливается на фронте с overdue.
         $overdueConnections = ConnectionRequest::with(['territory', 'serviceType', 'logs:id,connection_request_id,notes,created_at'])
+            ->when($serviceType, fn($q) => $q->where('service_type_id', $serviceType))
             ->where('status', 'scheduled')
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<', $overdueThreshold)
