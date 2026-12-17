@@ -276,11 +276,12 @@
                       </span>
                       <button v-if="c.recording_path && canAccessRecordings"
                               type="button"
-                              class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-blue-600 hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+                              class="inline-flex h-7 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-blue-600 hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
                               :title="expandedRecordings.has(c.id) ? 'Свернуть запись' : 'Развернуть запись'"
                               :aria-label="expandedRecordings.has(c.id) ? 'Свернуть запись' : 'Развернуть запись'"
                               :aria-expanded="expandedRecordings.has(c.id)"
                               @click="toggleRecording(c.id)">
+                        <Volume2 class="h-3.5 w-3.5" aria-hidden="true" />
                         <ChevronRight class="h-4 w-4 transition-transform" :class="{ 'rotate-90': expandedRecordings.has(c.id) }" aria-hidden="true" />
                       </button>
                     </div>
@@ -332,7 +333,7 @@
 </template>
 
 <script setup>
-import { ChevronRight, Save } from 'lucide-vue-next'
+import { ChevronRight, Save, Volume2 } from 'lucide-vue-next'
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { router, Head, Link, useForm } from '@inertiajs/vue3'
 import Chart from 'chart.js/auto'
