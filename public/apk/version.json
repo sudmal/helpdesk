@@ -1,6 +1,6 @@
 {
-    "version_code": 160,
-    "version_name": "1.0.0.160",
-    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.160-debug.apk",
-    "changelog": "Перевод ремонтной заявки на PON из карточки. Акцию можно выбрать при завершении переключения."
+    "version_code": 161,
+    "version_name": "1.0.0.161",
+    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.161-debug.apk",
+    "changelog": "Общий фильтр участка применяется и в разделе «Подключения»."
 }
