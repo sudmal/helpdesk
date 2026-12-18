@@ -164,6 +164,7 @@
              но не плодить отдельную сущность Ticket под неё (2026-08-08). -->
         <div v-for="c in (item.kind === 'connection' ? [item.conn] : [])" :key="c.id"
              class="p-3 relative cursor-pointer bg-blue-50/60"
+             :class="{ 'opacity-60': c.status === 'closed' }"
              @click="router.visit(route('connection-requests.index', { open: c.id }))">
           <div class="absolute inset-y-0 left-0 w-[3px] bg-blue-500"></div>
           <div class="flex items-center gap-1.5 text-xs">
@@ -297,6 +298,7 @@
                  клик ведёт в карточку подключения (?open=), не в Ticket -->
             <tr v-for="c in (item.kind === 'connection' ? [item.conn] : [])" :key="c.id"
                 class="cursor-pointer transition-colors bg-blue-50/50 hover:bg-blue-100/60"
+                :class="{ 'opacity-60': c.status === 'closed' }"
                 @click="router.visit(route('connection-requests.index', { open: c.id }))">
               <td class="pr-0 py-0 w-5 relative">
                 <div class="absolute inset-y-0 left-0 w-[3px] rounded-r bg-blue-500"></div>

@@ -189,7 +189,7 @@
           <tbody class="divide-y divide-gray-100 text-xs">
             <tr v-for="(r, i) in requests.data" :key="r.id" class="hover:bg-gray-50"
                 :class="{ '!border-t-2 !border-t-slate-400': i > 0 && sortGroup(r) !== sortGroup(requests.data[i - 1]),
-                          'opacity-50': r.deleted_at, 'bg-gray-100 text-gray-400': r.status === 'cancelled' && !r.deleted_at,
+                          'opacity-50': r.deleted_at, 'opacity-60': r.status === 'closed' && !r.deleted_at, 'bg-gray-100 text-gray-400': r.status === 'cancelled' && !r.deleted_at,
                           'ring-2 ring-inset ring-red-400': isOverdue(r),
                           'ring-2 ring-inset ring-blue-400': !r.territory_id && r.status === 'pending' && !r.deleted_at }"
                 @mouseenter="hoverInfo = connectionTooltipData(r)"
@@ -258,7 +258,7 @@
       <div class="sm:hidden divide-y divide-gray-100">
         <div v-for="r in requests.data" :key="'m-' + r.id"
              class="p-3 active:bg-gray-50"
-             :class="{ 'opacity-50': r.deleted_at, 'bg-gray-100': r.status === 'cancelled' && !r.deleted_at,
+             :class="{ 'opacity-50': r.deleted_at, 'opacity-60': r.status === 'closed' && !r.deleted_at, 'bg-gray-100': r.status === 'cancelled' && !r.deleted_at,
                        'ring-2 ring-inset ring-red-400': isOverdue(r),
                        'ring-2 ring-inset ring-blue-400': !r.territory_id && r.status === 'pending' && !r.deleted_at }">
           <div class="flex items-start justify-between gap-2">
