@@ -133,18 +133,26 @@
         </div>
         <div v-if="!displayComments.length" class="text-[#666] text-sm">Комментариев пока нет</div>
 
-        <input ref="commentFileInput" type="file" multiple accept="image/jpeg,image/png,image/gif,application/pdf"
-               aria-label="Вложения к комментарию" class="mt-2 block w-full text-sm text-white"
-               @change="commentFiles = Array.from($event.target.files)" />
-        <p v-if="commentError" role="alert" class="text-sm text-red-400">{{ commentError }}</p>
-        <div class="flex gap-2 mt-3">
-          <input v-model="commentText" placeholder="Написать комментарий..."
-                 class="flex-1 bg-[#2A2A2A] text-white text-sm rounded-lg px-3 py-2 border border-white/10" />
-          <button @click="sendComment" :disabled="(!commentText.trim() && !commentFiles.length) || sendingComment"
-                  class="px-4 rounded-lg text-white text-sm font-medium disabled:opacity-50" style="background:#1565C0">
-            Отправить
-          </button>
-        </div>
+        <form class="mt-3 space-y-2" @submit.prevent="sendComment">
+          <textarea v-model="commentText" rows="3" maxlength="2000" aria-label="Комментарий"
+                    placeholder="Написать комментарий…"
+                    class="block w-full resize-y rounded-xl border border-white/10 bg-[#2A2A2A] px-3 py-2 text-base text-white" />
+          <p v-if="commentError" role="alert" class="text-sm text-red-400">{{ commentError }}</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input ref="commentFileInput" type="file" multiple accept="image/jpeg,image/png,image/gif,application/pdf"
+                   aria-label="Вложения к комментарию" class="sr-only"
+                   @change="commentFiles = Array.from($event.target.files)" />
+            <button type="button" class="rounded-lg border border-white/15 px-3 py-2 text-sm text-blue-300"
+                    :disabled="sendingComment" @click="commentFileInput.click()" aria-label="Прикрепить файл">📎</button>
+            <button type="submit" :disabled="(!commentText.trim() && !commentFiles.length) || sendingComment"
+                    class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+              {{ sendingComment ? 'Отправляем…' : 'Отправить' }}
+            </button>
+          </div>
+          <ul v-if="commentFiles.length" class="space-y-1 text-xs text-gray-300">
+            <li v-for="(file, index) in commentFiles" :key="index" class="break-words">{{ file.name }}</li>
+          </ul>
+        </form>
       </div>
     </div>
 

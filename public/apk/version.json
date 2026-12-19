@@ -1,6 +1,6 @@
 {
-    "version_code": 162,
-    "version_name": "1.0.0.162",
-    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.162-debug.apk",
-    "changelog": "Просмотр и добавление комментариев в подключениях без изменения статуса."
+    "version_code": 165,
+    "version_name": "1.0.0.165",
+    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.165-debug.apk",
+    "changelog": "Поле комментария на всю ширину. Скрепка и отправка под полем."
 }
