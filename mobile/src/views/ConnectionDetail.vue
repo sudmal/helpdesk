@@ -52,6 +52,20 @@
         <div class="text-[#9E9E9E] text-xs">Добавил: {{ request.creator || '—' }}</div>
       </div>
 
+      <section class="bg-[#1E1E1E] rounded-lg p-3 space-y-2 text-sm text-white">
+        <h2 class="font-medium">Комментарии</h2>
+        <div v-for="entry in (request.logs || []).filter(log => log.notes)" :key="entry.id">
+          <div class="text-xs text-[#9E9E9E]">{{ entry.user || '—' }} · {{ formatDate(entry.created_at) }}</div>
+          <div class="whitespace-pre-wrap break-words">{{ entry.notes }}</div>
+        </div>
+        <form class="space-y-2" @submit.prevent="sendComment">
+          <textarea v-model="commentText" maxlength="2000" rows="2" placeholder="Написать комментарий"
+                    class="w-full rounded bg-[#2A2A2A] p-2" :disabled="sendingComment" />
+          <p v-if="commentError" role="alert" class="text-red-400">{{ commentError }}</p>
+          <button type="submit" :disabled="sendingComment || !commentText.trim()" class="rounded bg-blue-700 px-3 py-2 disabled:opacity-50">Отправить</button>
+        </form>
+      </section>
+
       <!-- Описание / заметки -->
       <div v-if="request.description" class="bg-[#1E1E1E] rounded-lg p-3">
         <div class="text-[#9E9E9E] text-xs mb-1">Описание</div>
@@ -254,6 +268,28 @@ function formatDate(s) {
   const d = new Date(s)
   return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) + ' ' +
          d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+}
+
+const commentText = ref('')
+const commentError = ref('')
+const sendingComment = ref(false)
+
+async function sendComment() {
+  const body = commentText.value.trim()
+  if (!body || sendingComment.value) return
+  const url = '/connection-requests/' + route.params.id
+  sendingComment.value = true
+  commentError.value = ''
+  try {
+    await api.post(url + '/comments', { body })
+    commentText.value = ''
+    const { data } = await api.get(url)
+    request.value = data
+  } catch (error) {
+    commentError.value = commentText.value ? (error.response?.data?.message || 'Не удалось отправить комментарий') : 'Комментарий сохранён. Обновите карточку.'
+  } finally {
+    sendingComment.value = false
+  }
 }
 
 async function load() {

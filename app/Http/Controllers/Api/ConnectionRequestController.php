@@ -62,6 +62,15 @@ class ConnectionRequestController extends Controller
         ]);
     }
 
+    public function addComment(Request $request, ConnectionRequest $connectionRequest): JsonResponse
+    {
+        $this->authorize('viewInMobile', $connectionRequest);
+        $data = $request->validate(['body' => 'required|string|max:2000']);
+        $this->logEvent($connectionRequest, $request->user()->id, 'edited', $data['body'], ['comment' => true]);
+
+        return response()->json(['message' => 'Комментарий добавлен'], 201);
+    }
+
     public function show(Request $request, ConnectionRequest $connectionRequest): JsonResponse
     {
         $this->authorize('viewInMobile', $connectionRequest);

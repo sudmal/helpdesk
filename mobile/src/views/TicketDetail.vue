@@ -127,14 +127,20 @@
             <span>{{ formatDateTime(c.created_at) }}</span>
           </div>
           <div class="text-[#E0E0E0] text-sm whitespace-pre-wrap">{{ c.body }}</div>
+          <a v-for="file in c.attachments || []" :key="file.id" :href="file.url"
+             target="_blank" rel="noopener" class="block text-blue-400 break-words">{{ file.original_name }}</a>
           <div v-if="c.pending" class="text-[#FBBF24] text-[10px] mt-0.5">⏳ ожидает отправки</div>
         </div>
         <div v-if="!displayComments.length" class="text-[#666] text-sm">Комментариев пока нет</div>
 
+        <input ref="commentFileInput" type="file" multiple accept="image/jpeg,image/png,image/gif,application/pdf"
+               aria-label="Вложения к комментарию" class="mt-2 block w-full text-sm text-white"
+               @change="commentFiles = Array.from($event.target.files)" />
+        <p v-if="commentError" role="alert" class="text-sm text-red-400">{{ commentError }}</p>
         <div class="flex gap-2 mt-3">
           <input v-model="commentText" placeholder="Написать комментарий..."
                  class="flex-1 bg-[#2A2A2A] text-white text-sm rounded-lg px-3 py-2 border border-white/10" />
-          <button @click="sendComment" :disabled="!commentText.trim() || sendingComment"
+          <button @click="sendComment" :disabled="(!commentText.trim() && !commentFiles.length) || sendingComment"
                   class="px-4 rounded-lg text-white text-sm font-medium disabled:opacity-50" style="background:#1565C0">
             Отправить
           </button>
@@ -297,6 +303,9 @@ const reopening = ref(false)
 const reopenError = ref('')
 
 const commentText = ref('')
+const commentFiles = ref([])
+const commentFileInput = ref(null)
+const commentError = ref('')
 const sendingComment = ref(false)
 
 const addressLine = computed(() => {
@@ -362,20 +371,26 @@ async function load() {
 }
 
 async function sendComment() {
-  if (!commentText.value.trim()) return
+  if (sendingComment.value || (!commentText.value.trim() && !commentFiles.value.length)) return
   const body = commentText.value.trim()
   sendingComment.value = true
+  commentError.value = ''
   try {
-    const { data } = await api.post(`/tickets/${route.params.id}/comments`, { body })
+    const payload = new FormData()
+    if (body) payload.append('body', body)
+    for (const file of commentFiles.value) payload.append('attachments[]', file)
+    const { data } = await api.post('/tickets/' + route.params.id + '/comments', payload)
+    commentFiles.value = []
+    commentFileInput.value.value = ''
     ticket.value.comments.push(data)
     commentText.value = ''
   } catch (e) {
-    if (!e.response) {
+    if (!e.response && !commentFiles.value.length) {
       // нет сети -- откладываем в офлайн-очередь, отправится сама при восстановлении связи
       commentQueue.add(route.params.id, body)
       commentText.value = ''
     } else {
-      throw e
+      commentError.value = e.response?.data?.message || 'Не удалось отправить комментарий с вложениями'
     }
   } finally {
     sendingComment.value = false

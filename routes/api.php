@@ -58,6 +58,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
     Route::get('/connection-requests',                                        [ConnectionRequestController::class, 'index']);
     Route::post('/connection-requests',                                       [ConnectionRequestController::class, 'store']);
+    Route::post('/connection-requests/{connectionRequest}/comments', [ConnectionRequestController::class, 'addComment']);
     Route::get('/connection-requests/{connectionRequest}',                    [ConnectionRequestController::class, 'show']);
     Route::put('/connection-requests/{connectionRequest}',                    [ConnectionRequestController::class, 'update']);
     Route::post('/connection-requests/{connectionRequest}/close',             [ConnectionRequestController::class, 'close']);
