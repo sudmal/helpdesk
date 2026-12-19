@@ -1,6 +1,6 @@
 {
-    "version_code": 161,
-    "version_name": "1.0.0.161",
-    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.161-debug.apk",
-    "changelog": "Общий фильтр участка применяется и в разделе «Подключения»."
+    "version_code": 162,
+    "version_name": "1.0.0.162",
+    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.162-debug.apk",
+    "changelog": "Просмотр и добавление комментариев в подключениях без изменения статуса."
 }
