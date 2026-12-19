@@ -1,6 +1,6 @@
 {
-    "version_code": 165,
-    "version_name": "1.0.0.165",
-    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.165-debug.apk",
-    "changelog": "Поле комментария на всю ширину. Скрепка и отправка под полем."
+    "version_code": 167,
+    "version_name": "1.0.0.167",
+    "apk_url": "https://vega8.ru/apk/SP-Helpdesk-1.0.0.167-debug.apk",
+    "changelog": "Единая форма комментария со скрепкой. Улучшена читаемость комментариев, кнопка «Закрыть» сокращена."
 }
