@@ -193,7 +193,7 @@ class Act extends Model
             ->value('number');
         $lastNum = $lastNumber ? (int) mb_substr($lastNumber, $searchLen) : 0;
 
-        $lastFromRequests = ConnectionRequest::where('number', 'LIKE', $searchPrefix . '%')
+        $lastFromRequests = ConnectionRequest::withTrashed()->where('number', 'LIKE', $searchPrefix . '%')
             ->orderByRaw($numericExpr . ' DESC')
             ->lockForUpdate()
             ->value('number');
@@ -202,7 +202,7 @@ class Act extends Model
         $candidate = max($lastNum, $lastNumFromRequests) + 1;
         while (
             static::where('number', $searchPrefix . str_pad($candidate, 3, '0', STR_PAD_LEFT))->exists()
-            || ConnectionRequest::where('number', $searchPrefix . str_pad($candidate, 3, '0', STR_PAD_LEFT))->exists()
+            || ConnectionRequest::withTrashed()->where('number', $searchPrefix . str_pad($candidate, 3, '0', STR_PAD_LEFT))->exists()
         ) {
             $candidate++;
         }
