@@ -113,17 +113,20 @@ class ConnectionRequestController extends Controller
             $query->whereHas('creator', fn($c) => $c->where('department_id', $request->creator_department));
         }
         // Ссылки из отчёта "Выполнено работ" (2026-09-24): бригада и период закрытия
-        // (у заявок на подключение closed_at нет -- период по updated_at, как в отчёте).
+
         if ($request->filled('brigade')) {
             $request->brigade === 'none'
                 ? $query->whereNull('brigade_id')
                 : $query->where('brigade_id', $request->brigade);
         }
+        if ($request->filled('closed_from') || $request->filled('closed_to')) {
+            $query->where('status', 'closed');
+        }
         if ($request->filled('closed_from')) {
-            $query->where('updated_at', '>=', $request->closed_from . ' 00:00:00');
+            $query->where(DB::raw(ConnectionRequest::COMPLETED_AT_SQL), '>=', $request->closed_from . ' 00:00:00');
         }
         if ($request->filled('closed_to')) {
-            $query->where('updated_at', '<=', $request->closed_to . ' 23:59:59');
+            $query->where(DB::raw(ConnectionRequest::COMPLETED_AT_SQL), '<=', $request->closed_to . ' 23:59:59');
         }
         if ($request->filled('search')) {
             $s = '%' . $request->search . '%';

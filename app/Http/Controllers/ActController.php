@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ConnectionRequest;
 use App\Models\{Act, ActMaterial, Brigade, Material};
 use App\Services\ActService;
 use Illuminate\Http\Request;
@@ -104,8 +105,7 @@ class ActController extends Controller
             )
             // Ссылки из отчёта "Выполнено работ" (2026-09-24): тип обычной заявки /
             // вид заявки на подключение и период закрытия. Период -- по closed_at
-            // заявки, для заявок на подключение (closed_at нет) -- по updated_at,
-            // ровно как считает сам отчёт.
+            // заявки или последнему закрытию подключения.
             // ticket_type может быть списком через запятую -- см. TicketController::index.
             ->when($request->ticket_type, fn($q) => $q->whereIn('tickets.type_id', explode(',', (string) $request->ticket_type)))
             ->when($request->kind, fn($q) => $q->where('connection_requests.kind', $request->kind))
@@ -114,8 +114,9 @@ class ActController extends Controller
                 $to   = $request->closed_to   ? $request->closed_to   . ' 23:59:59' : '2999-12-31 23:59:59';
                 $q->where(function ($qq) use ($from, $to) {
                     $qq->whereBetween('tickets.closed_at', [$from, $to])
-                       ->orWhere(fn($x) => $x->whereNotNull('acts.connection_request_id')
-                                               ->whereBetween('connection_requests.updated_at', [$from, $to]));
+                       ->orWhere(fn($x) => $x->where('connection_requests.status', 'closed')
+                                               ->whereNull('connection_requests.deleted_at')
+                                               ->whereBetween(DB::raw(ConnectionRequest::COMPLETED_AT_SQL), [$from, $to]));
                 });
             })
             // Поиск (2026-09-14) — раньше работал только в Архиве, теперь одинаково

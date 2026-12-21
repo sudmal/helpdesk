@@ -12,6 +12,11 @@ class ConnectionRequest extends Model
 {
     use SoftDeletes;
 
+    // Последнее выполнение после возможного переоткрытия. Правки заявки дату не меняют.
+    public const COMPLETED_AT_SQL = "(SELECT MAX(cl.created_at)
+        FROM connection_request_logs cl
+        WHERE cl.connection_request_id = connection_requests.id AND cl.action = 'closed')";
+
     protected $fillable = [
         'number', 'source_ticket_id',
         'name', 'phone', 'address_string', 'description',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ConnectionRequest;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -74,8 +75,7 @@ class ReportsController extends Controller
      * список (кликабельные ячейки): обычные заявки — по типу заявки, заявки на
      * подключение (connection_requests) — отдельными строками по виду
      * (connection / switch). Заявки: status = closed, период по closed_at.
-     * У заявок на подключение closed_at нет — период по updated_at (у всех
-     * заявок с актом совпадает с датой акта).
+     * Для подключений берём последнее событие закрытия.
      */
     public function worksDoneData(Request $request)
     {
@@ -97,14 +97,14 @@ class ReportsController extends Controller
             ->groupBy('tt.id', 'tt.name', 'b.id', 'brigade_name')
             ->get();
 
-        $requests = DB::table('connection_requests as cr')
-            ->leftJoin('brigades as b', 'b.id', '=', 'cr.brigade_id')
-            ->where('cr.status', 'closed')
-            ->whereNull('cr.deleted_at')
-            ->whereBetween('cr.updated_at', [$from, $to])
-            ->when($serviceType, fn($q) => $q->where('cr.service_type_id', $serviceType))
-            ->selectRaw("cr.kind as kind, b.id as brigade_id, COALESCE(b.name, 'Без бригады') as brigade_name, COUNT(*) as cnt, SUM(EXISTS(SELECT 1 FROM acts a WHERE a.connection_request_id = cr.id)) as with_act")
-            ->groupBy('cr.kind', 'b.id', 'brigade_name')
+        $requests = DB::table('connection_requests')
+            ->leftJoin('brigades as b', 'b.id', '=', 'connection_requests.brigade_id')
+            ->where('connection_requests.status', 'closed')
+            ->whereNull('connection_requests.deleted_at')
+            ->whereBetween(DB::raw(ConnectionRequest::COMPLETED_AT_SQL), [$from, $to])
+            ->when($serviceType, fn($q) => $q->where('connection_requests.service_type_id', $serviceType))
+            ->selectRaw("connection_requests.kind as kind, b.id as brigade_id, COALESCE(b.name, 'Без бригады') as brigade_name, COUNT(*) as cnt, SUM(EXISTS(SELECT 1 FROM acts a WHERE a.connection_request_id = connection_requests.id)) as with_act")
+            ->groupBy('connection_requests.kind', 'b.id', 'brigade_name')
             ->get();
 
         $brigades = [];
@@ -276,13 +276,16 @@ class ReportsController extends Controller
         }
 
         if (!empty($data['kind'])) {
-            $requests = \App\Models\ConnectionRequest::with(['brigade', 'act'])
+            $requests = ConnectionRequest::with(['brigade', 'act'])
+                ->select('connection_requests.*')
+                ->selectRaw(ConnectionRequest::COMPLETED_AT_SQL . ' AS completed_at')
+                ->withCasts(['completed_at' => 'datetime'])
                 ->where('kind', $data['kind'])
                 ->where('status', 'closed')
-                ->whereBetween('updated_at', [$from, $to])
+                ->whereBetween(DB::raw(ConnectionRequest::COMPLETED_AT_SQL), [$from, $to])
                 ->when($serviceType, fn($q) => $q->where('service_type_id', $serviceType))
                 ->when($brigade, fn($q) => $brigade === 'none' ? $q->whereNull('brigade_id') : $q->where('brigade_id', $brigade))
-                ->orderByDesc('updated_at')
+                ->orderByDesc('completed_at')
                 ->limit(500)
                 ->get();
 
@@ -293,7 +296,7 @@ class ReportsController extends Controller
                     'number'      => null,
                     'type_name'   => $r->kind === 'switch' ? 'Перекл. на PON (заявка на подключение)' : 'Подключение (заявка на подключение)',
                     'address'     => $r->address_string,
-                    'closed_at'   => $r->updated_at?->toIso8601String(),
+                    'closed_at'   => $r->completed_at?->toIso8601String(),
                     'brigade_name'=> $r->brigade?->name ?? 'Без бригады',
                     'act_id'      => $r->act?->id,
                     'act_number'  => $r->act?->number,
