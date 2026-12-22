@@ -231,7 +231,14 @@
                 <span v-if="r.source === 'website'" title="Заявка с сайта">🌐</span>
                 {{ r.address_string }}
               </td>
-              <td class="px-2 py-px text-gray-500 max-w-md truncate" :title="r.description">{{ r.description || '—' }}</td>
+              <td class="px-2 py-px text-gray-500 max-w-md">
+                <div class="flex items-center gap-2 whitespace-nowrap">
+                  <span v-if="r.description || !rowComments[r.id].length" class="truncate" :title="r.description">{{ r.description || '—' }}</span>
+                  <span v-if="rowComments[r.id].length" class="truncate text-amber-600"
+                        :class="{ 'max-w-[50%] shrink-0': r.description }"
+                        :title="rowComments[r.id][0].notes">💬 {{ rowComments[r.id].map(entry => entry.notes).join(' · ') }}</span>
+                </div>
+              </td>
               <td class="px-2 py-px">
                 <div class="flex items-center gap-1.5">
                   <span class="w-4 shrink-0 text-center">
