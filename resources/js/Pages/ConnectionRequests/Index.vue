@@ -170,14 +170,19 @@
            без ограничений ширины), видна только от sm и выше. Мобильный список
            карточками ниже -- отдельный блок с тем же источником данных, таблицу под
            мобильный не подстраивал (прошлая попытка это сделать задела и десктоп). -->
-      <div data-tour="tour-conn-table" class="hidden sm:block overflow-auto flex-1 min-h-0">
+      <div @scroll="hidePreview" data-tour="tour-conn-table" class="hidden sm:block overflow-auto flex-1 min-h-0">
         <table class="w-full text-sm">
           <thead class="bg-gray-50 text-xs text-gray-500 uppercase sticky top-0 z-10 shadow-[0_1px_0_0_#e5e7eb]">
             <tr>
               <th class="px-2 py-1 text-center w-7"></th>
               <th class="px-1 py-1 text-center w-6"></th>
               <th class="px-2 py-1 text-left">Дата</th>
-              <th class="px-2 py-1 text-left">№ заявки</th>
+              <th class="w-12 px-1 py-1 text-center" title="Комментарии">
+                <span class="sr-only">Комментарии</span>
+                <span class="flex justify-center"><svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-5 4zM7 8h10M7 13h6"/>
+                  </svg></span>
+              </th>
               <th class="px-2 py-1 text-left">Телефон</th>
               <th class="px-2 py-1 text-left">Адрес</th>
               <th class="px-2 py-1 text-left">Описание</th>
@@ -206,7 +211,20 @@
               </td>
               <td class="px-1 py-px text-center text-sm leading-none" :title="r.service_type?.name">{{ serviceIcon(r.service_type?.name) }}</td>
               <td class="px-2 py-px whitespace-nowrap text-gray-500">{{ fmtDate(r.created_at) }}</td>
-              <td class="px-2 py-px font-medium truncate max-w-24" :title="r.name">{{ r.number || '—' }}</td>
+              <td class="px-1 py-px text-center">
+                <button type="button" class="inline-flex items-center gap-1 rounded px-1 align-middle tabular-nums hover:bg-blue-50 focus-visible:ring-2"
+                        :class="rowComments[r.id].length ? 'font-semibold text-blue-600' : 'text-gray-400'"
+                        :aria-label="'Комментарии: ' + rowComments[r.id].length"
+                        :aria-describedby="preview?.id === r.id ? 'connection-comments' : undefined"
+                        @mouseenter="showPreview($event, r)" @mouseleave="deferHide"
+                        @focus="showPreview($event, r)" @blur="hidePreview" @keydown.esc="hidePreview"
+                        @click="openDetail(r)">
+                  <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-5 4zM7 8h10M7 13h6"/>
+                  </svg>
+                  {{ rowComments[r.id].length }}
+                </button>
+              </td>
               <td class="px-2 py-px font-mono whitespace-nowrap max-w-24">{{ r.phone }}</td>
               <td class="px-2 py-px text-blue-600 hover:underline cursor-pointer truncate max-w-36"
                   @click="openDetail(r)">
@@ -222,7 +240,7 @@
                           :title="'Монтажник: невозможно' + (r.feasibility_comment ? ' — ' + r.feasibility_comment : '')">❌</span>
                   </span>
                   <span v-if="r.kind === 'switch'" class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-semibold whitespace-nowrap" title="Переключение на PON">ПЕРЕКЛ</span>
-                  <span :class="statusClass(r.status, r.feasibility)" :title="statusHint(r.status, r.feasibility)"
+                  <span :class="statusClass(r.status, r.feasibility)" :title="r.status === 'scheduled' && r.number ? '№ ' + r.number : statusHint(r.status, r.feasibility)"
                         class="px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap">
                     {{ statusLabel(r.status, r.feasibility) }}
                   </span>
@@ -248,10 +266,23 @@
               </td>
             </tr>
             <tr v-if="!requests.data.length">
-              <td colspan="9" class="px-4 py-8 text-center text-gray-400">Нет записей</td>
+              <td colspan="10" class="px-4 py-8 text-center text-gray-400">Нет записей</td>
             </tr>
           </tbody>
         </table>
+        <Teleport to="body">
+          <div v-if="preview && rowComments[preview.id]" :key="preview.id" id="connection-comments" role="tooltip"
+               class="fixed z-[100] w-80 overflow-y-auto rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 shadow-lg"
+               :style="preview.style" @mouseenter="cancelHide" @mouseleave="deferHide">
+            <div v-for="entry in rowComments[preview.id]" :key="entry.id" class="border-b border-gray-100 py-2 last:border-0">
+              <div class="flex flex-wrap justify-between gap-x-2 text-xs">
+                <strong>{{ entry.user?.name || '—' }}</strong>
+                <time class="text-gray-500">{{ fmtDateTime(entry.created_at) }}</time>
+              </div>
+              <p class="mt-1 whitespace-pre-wrap break-words">{{ entry.notes }}</p>
+            </div>
+          </div>
+        </Teleport>
       </div>
 
       <!-- Мобильный список карточками (виден только < sm, таблица выше скрыта). -->
@@ -980,7 +1011,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { Head, usePage, Link } from '@inertiajs/vue3'
 import axios from 'axios'
@@ -1058,7 +1089,7 @@ function connectionTooltipData(r) {
     address: r.address_string,
     subscriberName: r.name,
     description: r.description,
-    lastComment: lastComments[r.id] ?? r.last_comment,
+    lastComment: addedComments[r.id]?.[0]?.notes ?? r.last_comment,
     status: { is_final: r.status === 'closed' },
     act: r.act,
     closeNotes: r.notes,
@@ -1576,11 +1607,53 @@ const commentText = ref('')
 const commentError = ref('')
 const sendingComment = ref(false)
 // Комментарии из старых версий приложения остались среди событий.
-const comments = computed(() => [
-  ...(detailData.value?.comments ?? []),
-  ...(detailData.value?.logs ?? []).filter(log => log.meta?.comment).map(log => ({ ...log, id: -log.id })),
-].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)))
-const lastComments = reactive({})
+function collectComments(card) {
+  return [
+    ...(card?.comments ?? []),
+    ...(card?.logs ?? []).filter(log => log.meta?.comment || String(log.is_comment) === 'true')
+      .map(log => ({ ...log, id: -log.id })),
+  ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+}
+const comments = computed(() => collectComments(detailData.value))
+const addedComments = reactive({})
+const rowComments = computed(() => Object.fromEntries(props.requests.data.map(row => {
+  const saved = collectComments(row)
+  const added = (addedComments[row.id] ?? []).filter(c => !saved.some(item => item.id === c.id))
+  return [row.id, [...added, ...saved]]
+})))
+
+const preview = ref(null)
+let hideTimer
+function cancelHide() { clearTimeout(hideTimer) }
+function hidePreview() {
+  cancelHide()
+  preview.value = null
+}
+function deferHide() {
+  cancelHide()
+  hideTimer = setTimeout(hidePreview, 180)
+}
+function showPreview(event, row) {
+  hidePreview()
+  if (!rowComments.value[row.id].length) return
+  const rect = event.currentTarget.getBoundingClientRect()
+  const above = rect.top > window.innerHeight - rect.bottom
+  const space = above ? rect.top : window.innerHeight - rect.bottom
+  preview.value = {
+    id: row.id,
+    style: {
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - 328)) + 'px',
+      [above ? 'bottom' : 'top']: (above ? window.innerHeight - rect.top : rect.bottom) + 4 + 'px',
+      maxHeight: Math.min(300, space - 12) + 'px',
+    },
+  }
+}
+watch(() => props.requests, hidePreview)
+onMounted(() => window.addEventListener('resize', hidePreview))
+onUnmounted(() => {
+  cancelHide()
+  window.removeEventListener('resize', hidePreview)
+})
 
 async function sendComment() {
   const card = detailData.value
@@ -1591,7 +1664,7 @@ async function sendComment() {
   try {
     const { data, status } = await axios.post(route('connection-requests.comment', card.id), { body })
     if (status !== 201 || !data?.id) throw new Error('Invalid comment response')
-    lastComments[card.id] = data.notes
+    addedComments[card.id] = [data, ...(addedComments[card.id] ?? [])]
     if (card !== detailData.value) return
     card.comments.unshift(data)
     commentText.value = ''
@@ -1606,6 +1679,7 @@ async function sendComment() {
 
 let detailVersion = 0
 async function openDetail(r) {
+  hidePreview()
   const version = ++detailVersion
   commentText.value = ''
   commentError.value = ''
