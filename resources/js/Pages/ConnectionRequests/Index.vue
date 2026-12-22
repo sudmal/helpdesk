@@ -900,30 +900,29 @@
             </table>
           </div>
 
-          <section class="border-t border-gray-100 pt-3 space-y-3">
-            <h3 class="text-sm font-semibold text-gray-800">Комментарии
-              <span v-if="comments.length" class="ml-1 text-xs font-normal text-gray-500">{{ comments.length }}</span>
-            </h3>
-            <form v-if="!detailData.deleted_at" @submit.prevent="sendComment" class="space-y-2">
-              <textarea v-model="commentText" aria-label="Комментарий" rows="2" maxlength="2000"
-                        class="field-input w-full resize-y" placeholder="Напишите комментарий…"
-                        :disabled="sendingComment" @keydown.ctrl.enter.prevent="sendComment"></textarea>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs text-gray-500">{{ commentText.length }} / 2000</span>
+          <section v-if="!detailData.deleted_at || comments.length" aria-label="Комментарии"
+                   class="border-t border-gray-100 pt-2 space-y-1.5">
+            <form v-if="!detailData.deleted_at" @submit.prevent="sendComment" class="space-y-1">
+              <div class="flex items-end gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
+                <textarea v-model="commentText" aria-label="Комментарий" rows="1" maxlength="2000"
+                          class="min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-sm leading-5 outline-none focus:ring-0 [field-sizing:content] min-h-8 max-h-32"
+                          placeholder="Напишите комментарий…" :disabled="sendingComment"
+                          @keydown.ctrl.enter.prevent="sendComment"></textarea>
                 <button type="submit" :disabled="sendingComment || !commentText.trim()"
-                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                        class="h-8 shrink-0 rounded-md bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
                   {{ sendingComment ? 'Отправка…' : 'Отправить' }}
                 </button>
               </div>
+              <p v-if="commentText.length >= 1800" class="text-right text-xs text-gray-500">{{ commentText.length }} / 2000</p>
               <p v-if="commentError" role="alert" class="text-xs text-red-600">{{ commentError }}</p>
             </form>
-            <div v-if="comments.length" class="space-y-2" aria-live="polite">
-              <article v-for="entry in comments" :key="entry.id" class="rounded-lg bg-slate-50 px-3 py-2">
+            <div v-if="comments.length" class="space-y-1" aria-live="polite">
+              <article v-for="entry in comments" :key="entry.id" class="rounded-lg bg-slate-50 px-2.5 py-1.5">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
                   <strong class="text-gray-700">{{ entry.user?.name || '—' }}</strong>
                   <time class="text-gray-500">{{ fmtDateTime(entry.created_at) }}</time>
                 </div>
-                <p class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">{{ entry.notes }}</p>
+                <p class="whitespace-pre-wrap break-words text-sm text-gray-800">{{ entry.notes }}</p>
               </article>
             </div>
           </section>
