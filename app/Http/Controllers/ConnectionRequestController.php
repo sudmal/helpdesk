@@ -42,7 +42,7 @@ class ConnectionRequestController extends Controller
         // Основной список тоже скоупится по территориям (2026-08-04) — раньше
         // фильтровались только счётчики/выпадающий список, сам список заявок
         // на подключение был виден целиком любому пользователю.
-        $query = ConnectionRequest::with(['assignee', 'creator.department:id,name,short_name,color,slug', 'materials', 'territory', 'brigade', 'serviceType', 'act', 'logs:id,connection_request_id,notes,action,user_id,created_at', 'logs.user:id,name'])
+        $query = ConnectionRequest::with(['assignee', 'creator.department:id,name,short_name,color,slug', 'materials', 'territory', 'brigade', 'serviceType', 'act', 'latestComment', 'logs:id,connection_request_id,notes,action,user_id,created_at', 'logs.user:id,name'])
             // Заявки с сайта без территории -- "ничьи", видны всем операторам вне
             // обычного скоупа (пока оператор не проставит территорию), см. память
             // project-website-connection-intake. Как только территория выставлена --
@@ -662,7 +662,7 @@ class ConnectionRequestController extends Controller
     {
         $connectionRequest = ConnectionRequest::withTrashed()->findOrFail($id);
         $this->authorize('view', $connectionRequest);
-        $connectionRequest->load(['creator', 'assignee', 'territory', 'brigade', 'serviceType', 'materials', 'logs.user', 'act.materials', 'act.promotion']);
+        $connectionRequest->load(['creator', 'assignee', 'territory', 'brigade', 'serviceType', 'materials', 'logs.user', 'comments.user:id,name', 'act.materials', 'act.promotion']);
 
         // Звонки абонента по номеру -- тот же принцип, что и в TicketController::show()
         // (сравнение по последним 7 цифрам, т.к. формат номера из заявки/АТС
@@ -699,6 +699,15 @@ class ConnectionRequestController extends Controller
             || app(\App\Services\LoginThrottleService::class)->isWhitelisted(request()->ip());
 
         return response()->json($data);
+    }
+
+    public function addComment(Request $request, ConnectionRequest $connectionRequest): \Illuminate\Http\JsonResponse
+    {
+        $this->authorize('view', $connectionRequest);
+        $data = $request->validate(['body' => 'required|string|max:2000']);
+        $comment = $connectionRequest->comments()->create(['user_id' => $request->user()->id, 'notes' => trim($data['body'])]);
+
+        return response()->json($comment->load('user:id,name'), 201);
     }
 
     private function logEvent(ConnectionRequest $req, ?int $userId, string $action, ?string $notes = null, ?array $meta = null): void

@@ -106,7 +106,7 @@ class CalendarController extends Controller
         // тот же принцип и тот же цвет, запрос пользователя 2026-08-08).
         // territory_id у ConnectionRequest лежит прямо на записи (не через
         // address, как у Ticket), поэтому фильтр территории проще.
-        $connections = ConnectionRequest::with(['brigade', 'serviceType', 'creator.department:id,name,short_name,color,slug', 'logs:id,connection_request_id,notes,created_at'])
+        $connections = ConnectionRequest::with(['brigade', 'serviceType', 'creator.department:id,name,short_name,color,slug', 'latestComment', 'logs:id,connection_request_id,notes,created_at'])
             ->where('status', 'scheduled')
             ->whereBetween('scheduled_at', [$request->start, $request->end])
             ->when($userTerritories !== null, fn($q) => $q->whereIn('territory_id', $userTerritories))

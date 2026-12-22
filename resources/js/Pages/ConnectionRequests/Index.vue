@@ -900,10 +900,38 @@
             </table>
           </div>
 
+          <section class="border-t border-gray-100 pt-3 space-y-3">
+            <h3 class="text-sm font-semibold text-gray-800">Комментарии
+              <span v-if="comments.length" class="ml-1 text-xs font-normal text-gray-500">{{ comments.length }}</span>
+            </h3>
+            <form v-if="!detailData.deleted_at" @submit.prevent="sendComment" class="space-y-2">
+              <textarea v-model="commentText" aria-label="Комментарий" rows="2" maxlength="2000"
+                        class="field-input w-full resize-y" placeholder="Напишите комментарий…"
+                        :disabled="sendingComment" @keydown.ctrl.enter.prevent="sendComment"></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs text-gray-500">{{ commentText.length }} / 2000</span>
+                <button type="submit" :disabled="sendingComment || !commentText.trim()"
+                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                  {{ sendingComment ? 'Отправка…' : 'Отправить' }}
+                </button>
+              </div>
+              <p v-if="commentError" role="alert" class="text-xs text-red-600">{{ commentError }}</p>
+            </form>
+            <div v-if="comments.length" class="space-y-2" aria-live="polite">
+              <article v-for="entry in comments" :key="entry.id" class="rounded-lg bg-slate-50 px-3 py-2">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+                  <strong class="text-gray-700">{{ entry.user?.name || '—' }}</strong>
+                  <time class="text-gray-500">{{ fmtDateTime(entry.created_at) }}</time>
+                </div>
+                <p class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">{{ entry.notes }}</p>
+              </article>
+            </div>
+          </section>
+
           <!-- История -->
           <div class="border-t border-gray-100 pt-3">
             <div class="text-xs font-medium text-gray-500 mb-2">История</div>
-            <div v-if="!detailData.logs || !detailData.logs.length"
+            <div v-if="!sortedLogs.length"
                  class="text-xs text-gray-400">История не записана (заявка создана до включения логирования)</div>
             <table v-else class="w-full text-xs">
               <thead>
@@ -1031,7 +1059,7 @@ function connectionTooltipData(r) {
     address: r.address_string,
     subscriberName: r.name,
     description: r.description,
-    lastComment: r.last_comment,
+    lastComment: lastComments[r.id] ?? r.last_comment,
     status: { is_final: r.status === 'closed' },
     act: r.act,
     closeNotes: r.notes,
@@ -1545,19 +1573,54 @@ onMounted(() => {
   if (openId) openDetail({ id: openId })
 })
 
-async function openDetail(r) {
-  detailData.value    = null
-  detailLoading.value = true
-  modals.detail       = true
+const commentText = ref('')
+const commentError = ref('')
+const sendingComment = ref(false)
+// Комментарии из старых версий приложения остались среди событий.
+const comments = computed(() => [
+  ...(detailData.value?.comments ?? []),
+  ...(detailData.value?.logs ?? []).filter(log => log.meta?.comment).map(log => ({ ...log, id: -log.id })),
+].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)))
+const lastComments = reactive({})
+
+async function sendComment() {
+  const card = detailData.value
+  const body = commentText.value.trim()
+  if (!card || card.deleted_at || !body || sendingComment.value) return
+  sendingComment.value = true
+  commentError.value = ''
   try {
-    const res = await fetch(route('connection-requests.detail', r.id), {
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    })
-    detailData.value = await res.json()
+    const { data, status } = await axios.post(route('connection-requests.comment', card.id), { body })
+    if (status !== 201 || !data?.id) throw new Error('Invalid comment response')
+    lastComments[card.id] = data.notes
+    if (card !== detailData.value) return
+    card.comments.unshift(data)
+    commentText.value = ''
+  } catch (error) {
+    if (card === detailData.value) {
+      commentError.value = error.response?.data?.errors?.body?.[0] || 'Не удалось отправить комментарий. Проверьте подключение и повторите попытку.'
+    }
+  } finally {
+    if (card === detailData.value) sendingComment.value = false
+  }
+}
+
+let detailVersion = 0
+async function openDetail(r) {
+  const version = ++detailVersion
+  commentText.value = ''
+  commentError.value = ''
+  sendingComment.value = false
+  detailData.value = null
+  detailLoading.value = true
+  modals.detail = true
+  try {
+    const { data } = await axios.get(route('connection-requests.detail', r.id))
+    if (version === detailVersion) detailData.value = data
   } catch (e) {
     console.error(e)
   } finally {
-    detailLoading.value = false
+    if (version === detailVersion) detailLoading.value = false
   }
 }
 
@@ -1595,7 +1658,7 @@ function logDotClass(action) {
   }[action] ?? 'bg-gray-300'
 }
 
-const sortedLogs = computed(() => detailData.value?.logs ? [...detailData.value.logs].reverse() : [])
+const sortedLogs = computed(() => (detailData.value?.logs ?? []).filter(log => !log.meta?.comment).reverse())
 
 function logComment(log) {
   const parts = []

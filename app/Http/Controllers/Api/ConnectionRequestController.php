@@ -66,7 +66,7 @@ class ConnectionRequestController extends Controller
     {
         $this->authorize('viewInMobile', $connectionRequest);
         $data = $request->validate(['body' => 'required|string|max:2000']);
-        $this->logEvent($connectionRequest, $request->user()->id, 'edited', $data['body'], ['comment' => true]);
+        $connectionRequest->comments()->create(['user_id' => $request->user()->id, 'notes' => trim($data['body'])]);
 
         return response()->json(['message' => 'Комментарий добавлен'], 201);
     }
@@ -522,12 +522,15 @@ class ConnectionRequestController extends Controller
         // но не в списке (GET /connection-requests) -- там 'logs' не eager-loaded,
         // relationLoaded() возвращает false, лишнего запроса на каждую строку нет.
         if ($r->relationLoaded('logs')) {
-            $data['logs'] = $r->logs->sortByDesc('created_at')->values()->map(fn($l) => [
-                'id'         => $l->id,
+            // Старые APK и PWA читают комментарии из logs. Отрицательные ID
+            // исключают совпадения ключей с событиями при отображении списка.
+            $r->loadMissing('comments.user:id,name');
+            $data['logs'] = $r->logs->concat($r->comments)->sortByDesc('created_at')->values()->map(fn($l) => [
+                'id'         => $l instanceof ConnectionRequestLog ? $l->id : -$l->id,
                 'user'       => $l->user?->name,
-                'action'     => $l->action,
+                'action'     => $l instanceof ConnectionRequestLog ? $l->action : 'comment',
                 'notes'      => $l->notes,
-                'meta'       => $l->meta,
+                'meta'       => $l instanceof ConnectionRequestLog ? $l->meta : ['comment' => true],
                 'created_at' => $l->created_at->toIso8601String(),
             ])->all();
         }

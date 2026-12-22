@@ -155,7 +155,7 @@ class DashboardController extends Controller
         // подключения в объединённом списке вообще не показывали тултип при
         // наведении, description/last_comment (см. модель ConnectionRequest)
         // подтягивают description заявки и последний комментарий из истории.
-        $scheduledConnections = ConnectionRequest::with(['territory', 'serviceType', 'logs:id,connection_request_id,notes,created_at'])
+        $scheduledConnections = ConnectionRequest::with(['territory', 'serviceType', 'latestComment', 'logs:id,connection_request_id,notes,created_at'])
             ->when($serviceType, fn($q) => $q->where('service_type_id', $serviceType))
             ->whereIn('status', $onlyOpen ? ['scheduled'] : ['scheduled', 'closed'])
             ->whereDate('scheduled_at', $date)
@@ -166,7 +166,7 @@ class DashboardController extends Controller
 
         // То же самое, но для просроченных (дата подключения уже в прошлом,
         // статус всё ещё scheduled) -- сливается на фронте с overdue.
-        $overdueConnections = ConnectionRequest::with(['territory', 'serviceType', 'logs:id,connection_request_id,notes,created_at'])
+        $overdueConnections = ConnectionRequest::with(['territory', 'serviceType', 'latestComment', 'logs:id,connection_request_id,notes,created_at'])
             ->when($serviceType, fn($q) => $q->where('service_type_id', $serviceType))
             ->where('status', 'scheduled')
             ->whereNotNull('scheduled_at')

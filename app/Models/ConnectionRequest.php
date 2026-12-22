@@ -39,6 +39,8 @@ class ConnectionRequest extends Model
     // last_comment (2026-09-15) — виден на фронте автоматически только там,
     // где logs явно eager-loaded (see getLastCommentAttribute()); в остальных
     // местах просто null, лишней нагрузки не добавляет.
+    protected $hidden = ['latestComment'];
+
     protected $appends = ['last_comment', 'closed_by'];
 
     public function assignee(): BelongsTo
@@ -81,6 +83,16 @@ class ConnectionRequest extends Model
         return $this->hasMany(ConnectionRequestMaterial::class);
     }
 
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ConnectionRequestComment::class)->latest()->orderByDesc('id');
+    }
+
+    public function latestComment(): HasOne
+    {
+        return $this->hasOne(ConnectionRequestComment::class)->latestOfMany();
+    }
+
     public function logs(): HasMany
     {
         // latest() сортирует только по created_at (секундная точность) — две
@@ -103,7 +115,10 @@ class ConnectionRequest extends Model
         if (!$this->relationLoaded('logs')) {
             return null;
         }
-        return $this->logs->first(fn($l) => filled($l->notes))?->notes;
+        $event = $this->logs->first(fn($l) => filled($l->notes));
+        $comment = $this->relationLoaded('latestComment') ? $this->latestComment : null;
+        return $comment && (!$event || $comment->created_at >= $event->created_at)
+            ? $comment->notes : $event?->notes;
     }
 
     /**
