@@ -129,8 +129,8 @@ class SettingsController extends Controller
             'serviceRequestServices' => $this->getServiceRequestServices(),
             'lanbillingEnabled' => (bool) SystemSetting::get('lanbilling_enabled', true),
             'lanbillingConfig' => [
-                'url'   => config('lanbilling.url'),
-                'login' => config('lanbilling.login'),
+                'url'   => \App\Services\LanBillingSettings::current()['url'],
+                'login' => \App\Services\LanBillingSettings::current()['login'],
             ],
             'generalSettings'  => [
                 'whitelist' => app(\App\Services\LoginThrottleService::class)->getWhitelistRaw(),
@@ -345,7 +345,9 @@ class SettingsController extends Controller
             $user->notify(new \App\Notifications\TestNotification($user->name, $request->channel));
             return response()->json(['ok' => true, 'message' => 'Отправлено']);
         } catch (\Throwable $e) {
-            return response()->json(['ok' => false, 'message' => $e->getMessage()], 500);
+            $id = (string) \Illuminate\Support\Str::uuid();
+            logger()->error('Test notification failed', ['error_id' => $id, 'exception' => get_class($e)]);
+            return response()->json(['ok' => false, 'message' => "Не удалось отправить уведомление. Код ошибки: {$id}"], 500);
         }
     }
 
@@ -515,8 +517,8 @@ class SettingsController extends Controller
         $this->authorize('manage-settings');
         return Inertia::render('Settings/Index', [
             'config' => [
-                'url'   => config('lanbilling.url'),
-                'login' => config('lanbilling.login'),
+                'url'   => \App\Services\LanBillingSettings::current()['url'],
+                'login' => \App\Services\LanBillingSettings::current()['login'],
             ],
         ]);
     }
@@ -530,26 +532,9 @@ class SettingsController extends Controller
             'password' => 'nullable|string',
         ]);
 
-        $this->setEnv('LANBILLING_URL',   $data['url']);
-        $this->setEnv('LANBILLING_LOGIN', $data['login']);
-        if (!empty($data['password'])) {
-            $this->setEnv('LANBILLING_PASSWORD', $data['password']);
-        }
+        \App\Services\LanBillingSettings::save($data);
 
         return back()->with('success', 'Настройки LANBilling сохранены');
-    }
-
-    private function setEnv(string $key, string $value): void
-    {
-        $path    = base_path('.env');
-        $content = file_get_contents($path);
-        $pattern = '/^' . preg_quote($key, '/') . '=.*/m';
-        if (preg_match($pattern, $content)) {
-            $content = preg_replace_callback($pattern, fn() => $key . '=' . $value, $content);
-        } else {
-            $content .= "\n{$key}={$value}";
-        }
-        file_put_contents($path, $content);
     }
 
     // ── Запросы услуг: список услуг ─────────────────────────────────

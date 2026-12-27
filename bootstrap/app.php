@@ -42,22 +42,43 @@ return Application::configure(basePath: dirname(__DIR__))
         // вместо стандартной англоязычной страницы Laravel — см. память
         // project-acts-feature (найдено по жалобе пользователя на частые "403
         // This action is unauthorized" при клике на недоступное действие).
-        // API (/api/*) не трогаем — ForceJsonResponse уже форсирует Accept:
-        // application/json для этих маршрутов, expectsJson() отсекает их сама.
         $exceptions->respond(function (Response $response, \Throwable $exception, Request $request) {
             $status = $response->getStatusCode();
+            $detail = null;
+            if ($status >= 500) {
+                $id = (string) \Illuminate\Support\Str::uuid();
+                logger()->error('Server error reference', [
+                    'error_id' => $id, 'status' => $status, 'exception' => get_class($exception),
+                    'file' => $exception->getFile(), 'line' => $exception->getLine(),
+                ]);
+                $detail = "Сервис временно недоступен. Попробуйте позже. Код ошибки: {$id}";
+                if ($request->expectsJson()) {
+                    $safe = response()->json(['message' => $detail, 'error_id' => $id], $status);
+                } else {
+                    $safe = Inertia::render('Errors/Show', ['status' => $status, 'detail' => $detail])
+                        ->toResponse($request)->setStatusCode($status);
+                }
+                if ($response->headers->has('Retry-After')) {
+                    $safe->headers->set('Retry-After', $response->headers->get('Retry-After'));
+                }
+                return $safe;
+            }
 
-            if (!$request->expectsJson() && in_array($status, [403, 404, 405, 419, 429, 500, 503], true)) {
-                // Показываем конкретную причину отказа (напр. "не из доверенной
-                // сети", а не просто "нет прав"), если она осмысленная -- пустое
-                // сообщение (abort() без текста) и дефолтный текст Laravel для
-                // Gate-отказа без причины новой информации не несут.
-                $message = trim((string) $exception->getMessage());
-                $detail  = ($message !== '' && $message !== 'This action is unauthorized.') ? $message : null;
-
-                return Inertia::render('Errors/Show', ['status' => $status, 'detail' => $detail])
-                    ->toResponse($request)
-                    ->setStatusCode($status);
+            if (!$request->expectsJson() && in_array($status, [403, 404, 405, 419, 429], true)) {
+                if ($status === 403 && $exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                    $message = trim($exception->getMessage());
+                    if ($message !== 'This action is unauthorized.' && preg_match('/^[А-Яа-яЁё][^\r\n]{0,250}$/u', $message)) {
+                        $detail = $message;
+                    }
+                }
+                $safe = Inertia::render('Errors/Show', ['status' => $status, 'detail' => $detail])
+                    ->toResponse($request)->setStatusCode($status);
+                foreach (['Retry-After', 'Allow'] as $header) {
+                    if ($response->headers->has($header)) {
+                        $safe->headers->set($header, $response->headers->get($header));
+                    }
+                }
+                return $safe;
             }
 
             return $response;

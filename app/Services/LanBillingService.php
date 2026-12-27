@@ -12,9 +12,10 @@ class LanBillingService
 
     public function __construct()
     {
-        $this->url      = config('lanbilling.url');
-        $this->login    = config('lanbilling.login');
-        $this->password = config('lanbilling.password');
+        $settings = LanBillingSettings::current();
+        $this->url      = $settings['url'];
+        $this->login    = $settings['login'];
+        $this->password = $settings['password'];
     }
 
     /**
