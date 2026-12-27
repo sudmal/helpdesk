@@ -20,6 +20,14 @@ class SecurityHeaders
             $response->headers->set('Strict-Transport-Security', 'max-age=15552000');
         }
 
+        if (str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
+            $response->headers->set('Content-Security-Policy-Report-Only',
+                "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; "
+                ."form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "
+                ."font-src 'self' data:; worker-src 'self' blob:; report-uri /api/csp-report"
+            );
+        }
+
         return $response;
     }
 }

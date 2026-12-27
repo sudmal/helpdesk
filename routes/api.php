@@ -15,6 +15,44 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PbxController;
 use App\Http\Controllers\Api\AddressSyncController;
 
+// Не сохраняем URL, содержимое страниц или произвольные строки из отчётов браузера.
+Route::post('/csp-report', function (\Illuminate\Http\Request $request) {
+    if ($request->getContentTypeFormat() !== 'json' && $request->header('Content-Type') !== 'application/csp-report') {
+        return response()->noContent(415);
+    }
+    if ((int) $request->header('Content-Length') > 16384) {
+        return response()->noContent(413);
+    }
+
+    $body = stream_get_contents($request->getContent(true), 16385);
+    if (strlen($body) > 16384) {
+        return response()->noContent(413);
+    }
+    $report = json_decode($body, true, 8)['csp-report'] ?? [];
+    $directive = $report['effective-directive'] ?? '';
+    $blocked = $report['blocked-uri'] ?? '';
+    if (!is_string($directive) || !is_string($blocked) ||
+        !preg_match('/^(?:(?:script|style|img|connect|font|media|frame|worker|object|default|manifest)-src(?:-elem|-attr)?|base-uri|frame-ancestors|form-action)$/D', $directive)) {
+        return response()->noContent();
+    }
+
+    $source = match (true) {
+        in_array($blocked, ['inline', 'eval', 'data', 'blob'], true) => $blocked,
+        str_starts_with($blocked, 'https://') => 'https',
+        str_starts_with($blocked, 'http://') => 'http',
+        default => 'other',
+    };
+    if (\Illuminate\Support\Facades\Cache::add("csp-report:{$directive}:{$source}", 1, now()->addHour())) {
+        \Illuminate\Support\Facades\Log::build([
+            'driver' => 'daily',
+            'path' => storage_path('logs/csp.log'),
+            'days' => 14,
+            'permission' => 0640,
+        ])->notice('CSP report-only', compact('directive', 'source'));
+    }
+    return response()->noContent();
+})->middleware('throttle:30,1,csp-report');
+
 Route::post('/pbx/incoming', [PbxController::class, 'webhook']);
 Route::post('/pbx/recording', [PbxController::class, 'recording']);
 
