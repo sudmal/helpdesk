@@ -319,13 +319,7 @@ class TicketController extends Controller
             'comment' => 'required|string|max:2000',
         ]);
 
-        $this->ticketService->updateStatus($ticket, 'cancelled', $request->user(), $request->comment);
-
-        $ticket->history()->create([
-            'user_id'   => $request->user()->id,
-            'action'    => 'cancelled',
-            'new_value' => $request->comment,
-        ]);
+        $ticket = $this->ticketService->cancel($ticket, $request->user(), $request->comment);
 
         $ticket->load(['address.territory', 'type', 'serviceType', 'status', 'brigade', 'assignee', 'closedBy', 'comments.author', 'attachments', 'act']);
 

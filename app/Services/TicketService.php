@@ -147,6 +147,40 @@ class TicketService
         }, 3);
     }
 
+    public function cancel(Ticket $ticket, User $user, string $reason): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $user, $reason) {
+            $locked = Ticket::lockForUpdate()->findOrFail($ticket->id);
+            \Illuminate\Support\Facades\Gate::forUser($user)->authorize('cancel', $locked);
+
+            // Уже утверждённые акты требуют отдельного решения ответственных отделов.
+            $act = $locked->act()->whereNull('connection_request_id')
+                ->where('status', 'pending_foreman')->lockForUpdate()->first();
+            if ($act) {
+                $note = "Автоматически при отмене заявки {$locked->number}: {$reason}";
+                $act->update([
+                    'status' => 'cancelled',
+                    'cancelled_by' => $user->id,
+                    'cancelled_at' => now(),
+                    'cancel_comment' => $note,
+                ]);
+                $act->history()->create([
+                    'user_id' => $user->id,
+                    'action' => 'cancelled',
+                    'new_value' => $note,
+                ]);
+            }
+
+            $locked->history()->create([
+                'user_id' => $user->id,
+                'action' => 'cancelled',
+                'new_value' => $reason,
+            ]);
+
+            return $this->updateStatus($locked, 'cancelled', $user, $reason);
+        });
+    }
+
     public function updateStatus(Ticket $ticket, string $slug, User $user, ?string $comment = null): Ticket
     {
         $newStatus = TicketStatus::where('slug', $slug)->firstOrFail();

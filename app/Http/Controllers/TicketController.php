@@ -524,13 +524,7 @@ class TicketController extends Controller
             'comment' => 'required|string|max:2000',
         ]);
 
-        $this->ticketService->updateStatus($ticket, 'cancelled', auth()->user(), $request->comment);
-
-        $ticket->history()->create([
-            'user_id'   => auth()->id(),
-            'action'    => 'cancelled',
-            'new_value' => $request->comment,
-        ]);
+        $ticket = $this->ticketService->cancel($ticket, $request->user(), $request->comment);
 
         return back()->with('success', 'Заявка отменена');
     }

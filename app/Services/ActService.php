@@ -19,14 +19,19 @@ class ActService
 {
     public function approve(Act $act, User $user): Act
     {
-        $act->update([
-            'status'              => 'approved',
-            'foreman_reviewed_by' => $user->id,
-            'foreman_reviewed_at' => now(),
-        ]);
-        $this->logHistory($act, $user->id, 'approved');
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($act, $user) {
+            // Отмена заявки могла снять акт с согласования после открытия карточки.
+            $locked = Act::lockForUpdate()->findOrFail($act->id);
+            \Illuminate\Support\Facades\Gate::forUser($user)->authorize('foremanReview', $locked);
+            $locked->update([
+                'status'              => 'approved',
+                'foreman_reviewed_by' => $user->id,
+                'foreman_reviewed_at' => now(),
+            ]);
+            $this->logHistory($locked, $user->id, 'approved');
 
-        return $act;
+            return $act->refresh();
+        });
     }
 
     public function addMaterial(Act $act, User $user, int $materialId, float $quantity): ActMaterial
