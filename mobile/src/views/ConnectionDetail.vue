@@ -168,12 +168,12 @@
 
           <div class="flex items-center justify-between">
             <button @click="addMaterialRow" class="text-[#3B82F6] text-sm">+ Добавить материал</button>
-            <div v-if="materialsTotal > 0" class="text-[#E0E0E0] text-sm font-medium">
+            <div v-if="validMaterials.length" class="text-[#E0E0E0] text-sm font-medium">
               Материалы: {{ materialsTotal.toFixed(2) }}₽
             </div>
           </div>
 
-          <div v-if="materialsTotal > 0">
+          <div v-if="validMaterials.length">
             <select v-model="promotionId"
                     class="w-full bg-[#2A2A2A] text-white text-sm rounded-lg px-3 py-2 border border-white/10">
               <option :value="null">Без акции</option>
@@ -203,7 +203,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api'
 import MaterialSelectSheet from '../components/MaterialSelectSheet.vue'
@@ -244,6 +244,13 @@ const statusColor = computed(() => statusColors[request.value?.status] || '#6B72
 // только ответ о возможности (пока нет ответа) и завершение (пока назначено).
 const showFeasibilityAction = computed(() => request.value?.status === 'pending' && !request.value?.feasibility)
 const showCloseAction = computed(() => request.value?.status === 'scheduled')
+
+const validMaterials = computed(() => useMaterials.value
+  ? materialItems.value.filter(item => item.material_id && item.quantity > 0)
+  : [])
+watch(validMaterials, items => {
+  if (!items.length) promotionId.value = null
+})
 
 const materialsTotal = computed(() => {
   return materialItems.value.reduce((sum, item) => {
@@ -371,12 +378,9 @@ async function submitClose() {
   closeError.value = ''
   try {
     const payload = { notes: closeNotes.value }
-    if (useMaterials.value) {
-      const validItems = materialItems.value.filter((i) => i.material_id && i.quantity > 0)
-      if (validItems.length) {
-        payload.materials = validItems
-        payload.promotion_id = promotionId.value
-      }
+    if (validMaterials.value.length) {
+      payload.materials = validMaterials.value
+      payload.promotion_id = promotionId.value
     }
     const { data } = await api.post(`/connection-requests/${route.params.id}/close`, payload)
     request.value = data
